@@ -46,9 +46,9 @@
 Generate a read-only GitHub Personal Access Token (`Contents: Read-only`) and run as `root` on Ubuntu `20.04 / 22.04 / 24.04`:
 
 ```bash
-GH_TOKEN="YOUR_GITHUB_TOKEN" GH_REPO="Fawadweb3/hunnter-ui" \
+GH_TOKEN="YOUR_GITHUB_TOKEN" GH_REPO="hunntervpn/hunnter-ui" \
   bash <(curl -fsSL -H "Authorization: Bearer YOUR_GITHUB_TOKEN" -H "Accept: application/vnd.github.raw+json" \
-  https://api.github.com/repos/Fawadweb3/hunnter-ui/contents/install-hunnter.sh)
+  https://api.github.com/repos/hunntervpn/hunnter-ui/contents/install-hunnter.sh)
 ```
 
 ### Option 2 — Local Install
