@@ -1,0 +1,89 @@
+<div align="center">
+
+# Hunnter-UI `v2.0.1`
+
+### Next-Generation Multi-Protocol VPN Control Panel — Engineered for Speed, Precision & Cyber-Glass Aesthetics
+
+[![Version](https://img.shields.io/badge/Release-v2.0.1-7c3aed?style=for-the-badge)](https://t.me/hunnter_vpn)
+[![Platform](https://img.shields.io/badge/Ubuntu-amd64-06b6d4?style=for-the-badge&logo=ubuntu&logoColor=white)](https://t.me/hunnter_vpn)
+[![Telegram](https://img.shields.io/badge/Telegram-@hunnter__vpn-229ED9?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/hunnter_vpn)
+[![License](https://img.shields.io/badge/License-GPL--3.0-84cc16?style=for-the-badge)](#license)
+
+**V2Ray (Xray-core) · OpenVPN · L2TP/IPsec · IKEv2 Outbound · Iran-Only IP Limit · Fail2ban**
+
+</div>
+
+---
+
+## Overview
+
+**Hunnter-UI** is an independent, high-performance Linux VPN management panel built around a single lightweight Go binary and a **Cyber-Glass** web interface. It unifies **V2Ray (Xray-core)**, **OpenVPN**, **L2TP/IPsec**, and **IKEv2 XFRM outbounds** under one dashboard with strict single-device controls, Iran-aware IP enforcement, live telemetry, and full atomic backup/restore.
+
+---
+
+## Key Capabilities
+
+### Multi-Protocol Architecture
+- **V2Ray / Xray-core Engine:** Full support for `VLESS`, `VMess`, `Trojan`, `Shadowsocks`, `WireGuard`, `Hysteria`, `TUIC`, `MTProto`, `REALITY`, `XHTTP`, routing rules, balancers, and subscription links.
+- **Managed OpenVPN Inbound:** Automatic ECDSA P-256 PKI & `tls-crypt` generation, one-click downloadable `.ovpn` client profiles, strict **1-device-per-user** atomic session locking, and direct or IKEv2 egress steering.
+- **Managed L2TP/IPsec Inbound:** strongSwan + `xl2tpd` + `pppd` (MS-CHAPv2) with strict **1-device-per-user** enforcement and policy-routed egress (direct or through an IKEv2 outbound).
+- **IKEv2 Outbound (XFRM Bridge):** Native strongSwan (`swanctl`) client tunnels (`EAP-MSCHAPv2`, `PSK`, `X.509 Certificate`) exposed as interface-bound Xray outbounds — fully compatible with Routing Rules, Balancers, Ping tests, and a **Shared Certificate Manager**.
+
+### Smart Security & Connection Control
+- **Iran-Only IP Limit (`geoip:ir`) + Fail2ban (5m Ban):** V2Ray IP limits monitor live connections via Xray's online-stats API, count **Iranian IPs only** (foreign/VPN IPs are exempt), and ban excess IPs via `Fail2ban` (`3x-ipl` jail, default **5 minutes**) while keeping SSH and panel ports exempt.
+- **Strict Single-Device Enforcement (OpenVPN & L2TP):** Rejects any second simultaneous device immediately at connection time without disrupting the active user session.
+- **Zero-Loss Backup & Restore:** Database exports and imports preserve every inbound, client, routing rule, shared IKEv2 certificate set, and OpenVPN PKI automatically.
+
+### Cyber-Glass Interface & Live Telemetry
+- **Dual-Theme Engine:** Signature **Cyber-Glass** theme (animated lightweight neon cable flow, crystal translucent cards & modals) plus a clean **Dark** theme.
+- **Real-Time Overview Dashboard:** Live CPU, RAM, SWAP, Storage gauges, throughput & TCP/UDP connection charts (`Live`, `5m`, `6h`, `12h`), live `Ping` indicator, per-protocol **Online Users** counter (`V2Ray`, `OpenVPN`, `L2TP`), and interactive world radar map.
+
+---
+
+## Quick Install (Ubuntu `amd64`)
+
+### Option 1 — One-Line Remote Install
+Set `HUNNTER_BIN_URL` to your release asset URL (or edit it directly inside `install-hunnter.sh`), then run as `root` on Ubuntu `20.04 / 22.04 / 24.04`:
+
+```bash
+HUNNTER_BIN_URL="https://github.com/YOUR_USER/YOUR_REPO/releases/download/v2.0.1/hunnter-ui-linux-amd64" \
+  bash <(curl -Ls https://raw.githubusercontent.com/YOUR_USER/YOUR_REPO/main/install-hunnter.sh)
+```
+
+### Option 2 — Local Install
+Upload `hunnter-ui-linux-amd64` and `install-hunnter.sh` to the same folder on your Ubuntu server and run:
+
+```bash
+sudo bash install-hunnter.sh
+```
+
+The installer automatically provisions:
+- `strongSwan` (`swanctl` + `charon-systemd`), `OpenVPN`, `xl2tpd`, `ppp`, `iptables`, `Fail2ban`
+- `Xray-core` (`linux-amd64`) + `geoip.dat` & `geosite.dat`
+- Kernel tuning (`net.ipv4.ip_forward=1`, `rp_filter=0`)
+- `Fail2ban` jail `3x-ipl` (`bantime = 5m`, SSH & panel ports exempt)
+- `systemd` service (`hunnter-ui`) & CLI manager (`hunnter-ui`)
+
+---
+
+## Server CLI Commands
+
+```bash
+hunnter-ui status      # Service status
+hunnter-ui restart     # Restart panel & runtime
+hunnter-ui info        # Show panel port, path & SSL state
+hunnter-ui logs        # Live service logs
+hunnter-ui fail2ban    # Live Fail2ban 3x-ipl jail status
+hunnter-ui bans        # Recent IP-limit ban/unban log
+hunnter-ui unban <IP>  # Unban a specific IP (or omit IP to unban all)
+```
+
+---
+
+## Community & Updates
+
+- **Official Telegram Channel:** [t.me/hunnter_vpn](https://t.me/hunnter_vpn)
+
+## License
+
+Released under the **GNU General Public License v3.0 (GPL-3.0)**.
