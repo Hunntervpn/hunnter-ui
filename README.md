@@ -67,16 +67,22 @@ The installer automatically provisions:
 
 ---
 
-## Server CLI Commands
+## Server CLI & Interactive Menu
+
+Type `hunnter` (or `hunnter-ui`) in SSH to open the full **26-option interactive Hunnter-UI Management Menu** (Install/Update/Uninstall, Reset Credentials/Base Path/Port, Start/Stop/Restart/Logs, SSL ACME & Cloudflare DNS-01, IP Limit & Fail2ban Management, UFW Firewall, SSH Port Forwarding, PostgreSQL Management, BBR, Geo Files Update, Speedtest by Ookla, and live IKEv2/OpenVPN/L2TP status):
 
 ```bash
-hunnter-ui status      # Service status
-hunnter-ui restart     # Restart panel & runtime
-hunnter-ui info        # Show panel port, path & SSL state
-hunnter-ui logs        # Live service logs
-hunnter-ui fail2ban    # Live Fail2ban 3x-ipl jail status
-hunnter-ui bans        # Recent IP-limit ban/unban log
-hunnter-ui unban <IP>  # Unban a specific IP (or omit IP to unban all)
+hunnter                # Launch full interactive management menu (aliases: hunnter-ui, x-ui)
+hunnter status         # Service status
+hunnter restart        # Restart panel & runtime
+hunnter info           # Show panel port, path & SSL state
+hunnter logs           # Live service logs
+hunnter fail2ban       # Live Fail2ban 3x-ipl jail status
+hunnter bans           # Recent IP-limit ban/unban log
+hunnter unban <IP>     # Unban a specific IP (or omit IP to unban all)
+hunnter vpn            # Live IKEv2 / OpenVPN / L2TP runtime status
+hunnter bbr            # Enable TCP BBR
+hunnter geo            # Update geoip.dat & geosite.dat
 ```
 
 ---

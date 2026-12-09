@@ -23,6 +23,7 @@ SERVICE_FILE="/etc/systemd/system/${SERVICE_NAME}.service"
 # Set a default release URL here before hosting this script for zero-arg one-line installs,
 # OR use GH_REPO + GH_TOKEN for a 100% Private GitHub repository:
 HUNNTER_BIN_URL="${HUNNTER_BIN_URL:-}"
+HUNNTER_MENU_URL="${HUNNTER_MENU_URL:-}"
 HUNNTER_BIN_FILE="${HUNNTER_BIN_FILE:-}"
 GH_REPO="${GH_REPO:-}"
 GH_TAG="${GH_TAG:-v${HUNNTER_VERSION}}"
@@ -240,8 +241,13 @@ XUI_DB_FOLDER=${DB_DIR}
 XUI_BIN_FOLDER=${BIN_DIR}
 XUI_LOG_FOLDER=${LOG_DIR}
 XUI_IP_LIMIT_IRAN_ONLY=true
+GH_REPO=${GH_REPO:-hunntervpn/hunnter-ui}
+GH_TAG=${GH_TAG}
 EOF
     chmod 600 "${ENV_FILE}"
+  else
+    grep -q '^GH_REPO=' "${ENV_FILE}" || printf 'GH_REPO=%s\n' "${GH_REPO:-hunntervpn/hunnter-ui}" >> "${ENV_FILE}"
+    grep -q '^GH_TAG=' "${ENV_FILE}" || printf 'GH_TAG=%s\n' "${GH_TAG}" >> "${ENV_FILE}"
   fi
 
   cat > "${SERVICE_FILE}" <<EOF
@@ -269,7 +275,41 @@ WantedBy=multi-user.target
 Alias=x-ui.service
 EOF
 
-  cat > /usr/local/bin/hunnter-ui <<'EOF'
+  # Install full interactive Hunnter-UI management menu (/usr/local/bin/hunnter-ui & x-ui)
+  local script_dir="" menu_installed="false"
+  if [[ -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
+    script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  fi
+  if [[ -n "${script_dir}" && -f "${script_dir}/hunnter-ui.sh" ]]; then
+    install -m 0755 "${script_dir}/hunnter-ui.sh" /usr/local/bin/hunnter-ui
+    menu_installed="true"
+  elif [[ -f "./hunnter-ui.sh" ]]; then
+    install -m 0755 "./hunnter-ui.sh" /usr/local/bin/hunnter-ui
+    menu_installed="true"
+  elif [[ -n "${GH_REPO}" && -n "${GH_TOKEN}" ]]; then
+    local tmp_menu
+    tmp_menu="$(mktemp)"
+    if curl -fsSL \
+      -H "Authorization: Bearer ${GH_TOKEN}" \
+      -H "Accept: application/vnd.github.raw+json" \
+      -o "${tmp_menu}" \
+      "https://api.github.com/repos/${GH_REPO}/contents/hunnter-ui.sh"; then
+      install -m 0755 "${tmp_menu}" /usr/local/bin/hunnter-ui
+      menu_installed="true"
+    fi
+    rm -f "${tmp_menu}"
+  elif [[ -n "${HUNNTER_MENU_URL}" ]]; then
+    local tmp_menu
+    tmp_menu="$(mktemp)"
+    if curl -fsSL -o "${tmp_menu}" "${HUNNTER_MENU_URL}"; then
+      install -m 0755 "${tmp_menu}" /usr/local/bin/hunnter-ui
+      menu_installed="true"
+    fi
+    rm -f "${tmp_menu}"
+  fi
+
+  if [[ "${menu_installed}" != "true" ]]; then
+    cat > /usr/local/bin/hunnter-ui <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 case "${1:-status}" in
@@ -295,7 +335,11 @@ case "${1:-status}" in
     ;;
 esac
 EOF
-  chmod 0755 /usr/local/bin/hunnter-ui
+    chmod 0755 /usr/local/bin/hunnter-ui
+  fi
+  ln -sf /usr/local/bin/hunnter-ui /usr/local/bin/hunnter
+  ln -sf /usr/local/bin/hunnter-ui /usr/local/bin/hunter
+  ln -sf /usr/local/bin/hunnter-ui /usr/local/bin/x-ui
 
   systemctl daemon-reload
   systemctl enable "${SERVICE_NAME}" >/dev/null 2>&1
@@ -400,7 +444,8 @@ print_summary() {
     "${INSTALL_DIR}/x-ui" setting -show || true
   echo ""
   echo -e "  Panel URL : ${CYAN}http://${ip}:${PANEL_PORT}${NC}"
-  echo -e "  Manage    : ${CYAN}hunnter-ui {status|restart|logs|info}${NC}"
+  echo -e "  Menu CLI  : ${CYAN}hunnter${NC} (or ${CYAN}hunnter-ui${NC}) for interactive management menu"
+  echo -e "  Quick CLI : ${CYAN}hunnter {status|restart|logs|info|fail2ban|bans|unban|vpn}${NC}"
   echo -e "  First Login (if auto-generated): check ${YELLOW}journalctl -u hunnter-ui -n 30${NC}"
   echo -e "${GREEN}==============================================================${NC}"
 }
