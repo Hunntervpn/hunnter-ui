@@ -1,0 +1,13 @@
+/* Hunnter-UI v2.0.1 — Cyber-Glass Theme Palette Reference */
+:root {
+  --hunnter-bg-canvas: #05070f;
+  --hunnter-accent-violet: #c084fc;
+  --hunnter-accent-cyan: #22d3ee;
+  --hunnter-accent-lime: #a3e635;
+  --hunnter-glass-card-bg: rgba(6, 10, 22, 0.045);
+  --hunnter-glass-card-blur: 0.3px;
+  --hunnter-glass-sidebar-bg: rgba(7, 11, 24, 0.56);
+  --hunnter-glass-sidebar-blur: 16px;
+  --hunnter-glass-sidebar-hover-blur: 22px;
+  --hunnter-glass-border: rgba(255, 255, 255, 0.28);
+}
