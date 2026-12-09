@@ -5,7 +5,7 @@
 ### Next-Generation Multi-Protocol VPN Control Panel — Engineered for Speed, Precision & Cyber-Glass Aesthetics
 
 [![Version](https://img.shields.io/badge/Release-v2.0.1-7c3aed?style=for-the-badge)](https://t.me/hunnter_vpn)
-[![Platform](https://img.shields.io/badge/Ubuntu-amd64-06b6d4?style=for-the-badge&logo=ubuntu&logoColor=white)](https://t.me/hunnter_vpn)
+[![Platform](https://img.shields.io/badge/Linux%20%7C%20Windows-amd64%20%7C%20arm64%20%7C%20386%20%7C%20arm%20%7C%20s390x-06b6d4?style=for-the-badge)](https://github.com/Hunntervpn/hunnter-ui/releases)
 [![Telegram](https://img.shields.io/badge/Telegram-@hunnter__vpn-229ED9?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/hunnter_vpn)
 [![License](https://img.shields.io/badge/License-GPL--3.0-84cc16?style=for-the-badge)](#license)
 
@@ -30,7 +30,7 @@
 - **IKEv2 Outbound (XFRM Bridge):** Native strongSwan (`swanctl`) client tunnels (`EAP-MSCHAPv2`, `PSK`, `X.509 Certificate`) exposed as interface-bound Xray outbounds — fully compatible with Routing Rules, Balancers, Ping tests, and a **Shared Certificate Manager**.
 
 ### Smart Security & Connection Control
-- **Iran-Only IP Limit (`geoip:ir`) + Fail2ban (5m Ban):** V2Ray IP limits monitor live connections via Xray's online-stats API, count **Iranian IPs only** (foreign/VPN IPs are exempt), and ban excess IPs via `Fail2ban` (`3x-ipl` jail, default **5 minutes**) while keeping SSH and panel ports exempt.
+- **Iran-Only IP Limit (`geoip:ir`) + In-Panel Fail2ban Control:** V2Ray IP limits monitor live connections via Xray's online-stats API, count **Iranian IPs only** (foreign/VPN IPs are exempt), and enforce bans via `Fail2ban` (`3x-ipl` jail, default **5 minutes**) while keeping SSH and panel ports exempt — fully manageable both in the SSH CLI (`hunnter`) and directly inside the web panel under **`Routing → Fail2ban`** (install/uninstall, ban duration, manual ban/unban, unban all, allowlist, live & ban logs, service restart).
 - **Strict Single-Device Enforcement (OpenVPN & L2TP):** Rejects any second simultaneous device immediately at connection time without disrupting the active user session.
 - **Zero-Loss Backup & Restore:** Database exports and imports preserve every inbound, client, routing rule, shared IKEv2 certificate set, and OpenVPN PKI automatically.
 
@@ -42,28 +42,27 @@
 
 ## Quick Install (Ubuntu `amd64`)
 
-### Option 1 — Private GitHub Repo (One-Line Install)
-Generate a read-only GitHub Personal Access Token (`Contents: Read-only`) and run as `root` on Ubuntu `20.04 / 22.04 / 24.04`:
+### Option 1 — One-Line Public Install (Recommended)
+Run as `root` on Ubuntu `20.04 / 22.04 / 24.04` (downloads the **All-in-One** bundle with fast 8-stream acceleration — includes **Hunnter-UI v2.0.1 + Xray-core v26.11.9 + `geoip.dat` + `geosite.dat` + `hunnter` CLI menu** in one single file):
 
 ```bash
-GH_TOKEN="YOUR_GITHUB_TOKEN" GH_REPO="hunntervpn/hunnter-ui" \
-  bash <(curl -fsSL -H "Authorization: Bearer YOUR_GITHUB_TOKEN" -H "Accept: application/vnd.github.raw+json" \
-  https://api.github.com/repos/hunntervpn/hunnter-ui/contents/install-hunnter.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/Hunntervpn/hunnter-ui/main/install-hunnter.sh)
 ```
 
-### Option 2 — Local Install
-Upload `hunnter-ui-linux-amd64.tar.gz` (or `hunnter-ui-linux-amd64`) and `install-hunnter.sh` to the same folder on your Ubuntu server and run:
+### Option 2 — Offline / Local Install
+Upload `hunnter-ui-linux-amd64.tar.xz` (or `.tar.gz`) and `install-hunnter.sh` to the same folder on your Ubuntu server and run:
 
 ```bash
 sudo bash install-hunnter.sh
 ```
 
 The installer automatically provisions:
-- `strongSwan` (`swanctl` + `charon-systemd`), `OpenVPN`, `xl2tpd`, `ppp`, `iptables`, `Fail2ban`
-- `Xray-core` (`linux-amd64`) + `geoip.dat` & `geosite.dat`
-- Kernel tuning (`net.ipv4.ip_forward=1`, `rp_filter=0`)
-- `Fail2ban` jail `3x-ipl` (`bantime = 5m`, SSH & panel ports exempt)
-- `systemd` service (`hunnter-ui`) & CLI manager (`hunnter-ui`)
+- **All-in-One Bundle:** `Hunnter-UI v2.0.1` + `Xray-core v26.11.9` + `geoip.dat` & `geosite.dat` + `hunnter` interactive CLI menu
+- **VPN Runtimes:** `strongSwan` (`swanctl` + `charon-systemd`), `OpenVPN`, `xl2tpd`, `ppp`, `iptables` (with automatic isolation of legacy `strongswan-starter` & stock `xl2tpd`)
+- **Kernel Tuning:** `net.ipv4.ip_forward=1`, `rp_filter=0`
+- **Smart Port Protection:** Automatically selects a free subscription port if `2096` is occupied
+- **Fail2ban IP-Limit (Opt-In):** Not forced on install — enable anytime with one click inside the web panel (**`Routing → Fail2ban`**) or CLI (**`hunnter` → Option `19`**)
+- **Systemd Service:** `hunnter-ui` & CLI aliases (`hunnter`, `hunnter-ui`, `x-ui`)
 
 ---
 

@@ -802,8 +802,30 @@ action_update_geo() {
 }
 
 action_speedtest() {
+  if ! command -v speedtest >/dev/null 2>&1; then
+    echo -e "${CYAN}Downloading official Ookla Speedtest CLI...${PLAIN}"
+    local arch ookla_arch tmp_st
+    arch="$(uname -m)"
+    case "${arch}" in
+      x86_64|amd64) ookla_arch="x86_64" ;;
+      aarch64|arm64) ookla_arch="aarch64" ;;
+      i386|i686) ookla_arch="i386" ;;
+      armv7*) ookla_arch="armhf" ;;
+      armv6*|armv5*) ookla_arch="armel" ;;
+      *) ookla_arch="" ;;
+    esac
+    if [[ -n "${ookla_arch}" ]]; then
+      tmp_st="$(mktemp -d)"
+      if curl -fsSL --retry 2 --connect-timeout 15 \
+        "https://install.speedtest.net/app/cli/ookla-speedtest-1.2.0-linux-${ookla_arch}.tgz" \
+        -o "${tmp_st}/st.tgz" && tar -xzf "${tmp_st}/st.tgz" -C "${tmp_st}" speedtest 2>/dev/null; then
+        install -m 0755 "${tmp_st}/speedtest" /usr/local/bin/speedtest
+      fi
+      rm -rf "${tmp_st}"
+    fi
+  fi
   if ! command -v speedtest >/dev/null 2>&1 && ! command -v speedtest-cli >/dev/null 2>&1; then
-    echo -e "${CYAN}Installing speedtest-cli...${PLAIN}"
+    echo -e "${CYAN}Fallback: installing speedtest-cli via apt...${PLAIN}"
     apt-get update -qq && apt-get install -y -qq speedtest-cli >/dev/null 2>&1 || true
   fi
   if command -v speedtest >/dev/null 2>&1; then

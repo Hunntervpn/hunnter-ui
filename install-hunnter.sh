@@ -2,12 +2,13 @@
 set -euo pipefail
 
 # ==============================================================================
-# Hunnter-UI v2.0.1 - Independent Ubuntu (amd64) Installer
+# Hunnter-UI v2.0.1 - Independent Ubuntu (amd64) All-in-One Installer
 # Supports:
-#   1) One-line remote install:
-#      HUNNTER_BIN_URL="https://YOUR-DOMAIN-OR-GITHUB-RELEASE/hunnter-ui-linux-amd64" \
-#        bash <(curl -Ls https://YOUR-DOMAIN-OR-GITHUB-RAW/install-hunnter.sh)
-#   2) Local install (upload hunnter-ui-linux-amd64 & install-hunnter.sh together):
+#   1) Zero-arg Public GitHub One-Line Install:
+#      bash <(curl -fsSL https://raw.githubusercontent.com/Hunntervpn/hunnter-ui/main/install-hunnter.sh)
+#   2) Private GitHub Repo Install:
+#      GH_TOKEN="YOUR_TOKEN" GH_REPO="Hunntervpn/hunnter-ui" bash <(curl -fsSL -H "Authorization: Bearer YOUR_TOKEN" -H "Accept: application/vnd.github.raw+json" https://api.github.com/repos/Hunntervpn/hunnter-ui/contents/install-hunnter.sh)
+#   3) Local Offline Install (upload hunnter-ui-linux-amd64.tar.xz/.tar.gz & install-hunnter.sh together):
 #      sudo bash install-hunnter.sh
 # ==============================================================================
 
@@ -20,12 +21,10 @@ ENV_FILE="/etc/default/x-ui"
 SERVICE_NAME="hunnter-ui"
 SERVICE_FILE="/etc/systemd/system/${SERVICE_NAME}.service"
 
-# Set a default release URL here before hosting this script for zero-arg one-line installs,
-# OR use GH_REPO + GH_TOKEN for a 100% Private GitHub repository:
 HUNNTER_BIN_URL="${HUNNTER_BIN_URL:-}"
 HUNNTER_MENU_URL="${HUNNTER_MENU_URL:-}"
 HUNNTER_BIN_FILE="${HUNNTER_BIN_FILE:-}"
-GH_REPO="${GH_REPO:-}"
+GH_REPO="${GH_REPO:-Hunntervpn/hunnter-ui}"
 GH_TAG="${GH_TAG:-v${HUNNTER_VERSION}}"
 GH_TOKEN="${GH_TOKEN:-}"
 XRAY_VERSION="${XRAY_VERSION:-latest}"
@@ -33,6 +32,8 @@ PANEL_PORT="${PANEL_PORT:-2053}"
 PANEL_USER="${PANEL_USER:-}"
 PANEL_PASS="${PANEL_PASS:-}"
 FAIL2BAN_BANTIME_MINUTES="${FAIL2BAN_BANTIME_MINUTES:-5}"
+INSTALL_FAIL2BAN="${INSTALL_FAIL2BAN:-false}"
+BUNDLE_MENU_INSTALLED="false"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -51,16 +52,27 @@ require_root() {
   fi
 }
 
+detect_arch() {
+  local raw
+  raw="$(uname -m)"
+  case "${raw}" in
+    x86_64|amd64)   HUNNTER_ARCH="amd64"; XRAY_BIN_NAME="xray-linux-amd64"; XRAY_ZIP_ARCH="64" ;;
+    aarch64|arm64)  HUNNTER_ARCH="arm64"; XRAY_BIN_NAME="xray-linux-arm64"; XRAY_ZIP_ARCH="arm64-v8a" ;;
+    i386|i686)      HUNNTER_ARCH="386";   XRAY_BIN_NAME="xray-linux-386";   XRAY_ZIP_ARCH="32" ;;
+    armv7*)         HUNNTER_ARCH="armv7"; XRAY_BIN_NAME="xray-linux-arm32"; XRAY_ZIP_ARCH="arm32-v7a" ;;
+    armv6*)         HUNNTER_ARCH="armv6"; XRAY_BIN_NAME="xray-linux-arm32"; XRAY_ZIP_ARCH="arm32-v6" ;;
+    armv5*)         HUNNTER_ARCH="armv5"; XRAY_BIN_NAME="xray-linux-arm32"; XRAY_ZIP_ARCH="arm32-v5" ;;
+    s390x)          HUNNTER_ARCH="s390x"; XRAY_BIN_NAME="xray-linux-s390x"; XRAY_ZIP_ARCH="s390x" ;;
+    *) fatal "Unsupported architecture: ${raw}. Supported: amd64, arm64, 386, armv7, armv6, armv5, s390x." ;;
+  esac
+}
+
 check_system() {
-  local arch
-  arch="$(uname -m)"
-  if [[ "${arch}" != "x86_64" && "${arch}" != "amd64" ]]; then
-    fatal "Unsupported architecture: ${arch}. This binary is built for linux/amd64 (x86_64)."
-  fi
+  detect_arch
   if ! command -v apt-get >/dev/null 2>&1; then
     fatal "This installer targets Ubuntu/Debian (apt-get not found)."
   fi
-  ok "Detected Linux ${arch} (Ubuntu/Debian)."
+  ok "Detected Linux ${HUNNTER_ARCH} ($(uname -m), Ubuntu/Debian)."
 }
 
 install_dependencies() {
@@ -68,14 +80,19 @@ install_dependencies() {
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -qq
   apt-get install -y -qq \
-    curl wget unzip tar ca-certificates jq iproute2 iptables sqlite3 fail2ban \
-    strongswan strongswan-swanctl charon-systemd libcharon-extra-plugins \
+    curl wget unzip tar xz-utils ca-certificates jq iproute2 iptables sqlite3 \
+    strongswan-swanctl charon-systemd libcharon-extra-plugins \
     libstrongswan-extra-plugins openvpn xl2tpd ppp
 
-  # Prevent stock xl2tpd from holding UDP 1701; Hunnter-UI manages xl2tpd directly.
-  systemctl disable --now xl2tpd >/dev/null 2>&1 || true
+  # Prevent legacy strongswan-starter & stock xl2tpd from colliding on UDP 500/4500/1701.
+  systemctl stop strongswan-starter xl2tpd >/dev/null 2>&1 || true
+  systemctl disable strongswan-starter xl2tpd >/dev/null 2>&1 || true
+  systemctl mask strongswan-starter xl2tpd >/dev/null 2>&1 || true
+  pkill -x starter >/dev/null 2>&1 || true
+  pkill -x charon >/dev/null 2>&1 || true
+  pkill -x xl2tpd >/dev/null 2>&1 || true
 
-  # Ensure strongSwan / charon-systemd is enabled and loads /etc/swanctl/conf.d/*.conf.
+  # Ensure strongSwan charon-systemd loads /etc/swanctl/conf.d/*.conf cleanly.
   mkdir -p /etc/swanctl/conf.d /etc/swanctl/x509 /etc/swanctl/private /etc/swanctl/x509ca \
            /etc/strongswan.d/charon /etc/ppp/ip-pre-up.d /etc/ppp/ip-down.d
   if [[ -f /etc/swanctl/swanctl.conf ]]; then
@@ -85,10 +102,8 @@ install_dependencies() {
   else
     printf 'include conf.d/*.conf\n' > /etc/swanctl/swanctl.conf
   fi
-  systemctl enable --now strongswan >/dev/null 2>&1 \
-    || systemctl enable --now strongswan-starter >/dev/null 2>&1 \
-    || true
-  ok "Dependencies installed and strongSwan ready."
+  systemctl enable --now strongswan >/dev/null 2>&1 || true
+  ok "Dependencies installed and strongSwan (charon-systemd) ready."
 }
 
 configure_sysctl() {
@@ -105,19 +120,79 @@ EOF
   ok "Kernel networking parameters applied."
 }
 
+fast_download() {
+  local url="$1"
+  local out_file="$2"
+  shift 2
+  local hdrs=("$@")
+  local final_url size parts=8
+
+  final_url="$(curl -fsSLI "${hdrs[@]}" -o /dev/null -w '%{url_effective}' "${url}" 2>/dev/null || true)"
+  if [[ -n "${final_url}" ]]; then
+    size="$(curl -fsSLI "${final_url}" 2>/dev/null | grep -i '^content-length:' | tail -n 1 | awk '{print $2}' | tr -d '\r' || true)"
+  fi
+  if [[ -n "${final_url}" && "${size:-0}" =~ ^[0-9]+$ && "${size}" -gt 4194304 ]]; then
+    local tmp_dir chunk i start end idx failed=0
+    tmp_dir="$(mktemp -d)"
+    chunk=$(( (size + parts - 1) / parts ))
+    for ((i = 0; i < parts; i++)); do
+      start=$(( i * chunk ))
+      end=$(( start + chunk - 1 ))
+      (( end >= size )) && end=$(( size - 1 ))
+      printf -v idx "%02d" "${i}"
+      curl -fsSL --retry 4 --retry-delay 1 --connect-timeout 15 -r "${start}-${end}" \
+        -o "${tmp_dir}/p_${idx}" "${final_url}" &
+    done
+    wait || failed=1
+    if [[ "${failed}" -eq 0 ]]; then
+      cat "${tmp_dir}"/p_* > "${out_file}"
+      local actual
+      actual="$(stat -c%s "${out_file}" 2>/dev/null || echo 0)"
+      rm -rf "${tmp_dir}"
+      if [[ "${actual}" -eq "${size}" ]]; then
+        return 0
+      fi
+    else
+      rm -rf "${tmp_dir}"
+    fi
+  fi
+  curl -fL --retry 3 --connect-timeout 15 "${hdrs[@]}" -o "${out_file}" "${url}"
+}
+
 extract_and_install_binary() {
   local src_file="$1"
   local tmp_extract
   tmp_extract="$(mktemp -d)"
-  if tar -tzf "${src_file}" >/dev/null 2>&1; then
-    tar -xzf "${src_file}" -C "${tmp_extract}"
+  if tar -tf "${src_file}" >/dev/null 2>&1; then
+    tar -xf "${src_file}" -C "${tmp_extract}"
     local extracted
-    extracted="$(find "${tmp_extract}" -maxdepth 2 -type f \( -name 'hunnter-ui-linux-amd64' -o -name 'x-ui' \) | head -n 1)"
+    extracted="$(find "${tmp_extract}" -maxdepth 3 -type f \( -name "hunnter-ui-linux-${HUNNTER_ARCH}" -o -name 'hunnter-ui-linux-*' -o -name 'x-ui' \) | head -n 1)"
     if [[ -z "${extracted}" ]]; then
       rm -rf "${tmp_extract}"
-      fatal "Archive ${src_file} did not contain hunnter-ui-linux-amd64."
+      fatal "Archive ${src_file} did not contain hunnter-ui binary."
     fi
     install -m 0755 "${extracted}" "${INSTALL_DIR}/x-ui"
+
+    # Extract bundled Xray-core, geodata, and CLI menu if present in the all-in-one package.
+    local bxray bgeoip bgeosite bmenu
+    bxray="$(find "${tmp_extract}" -maxdepth 3 -type f \( -name "${XRAY_BIN_NAME}" -o -name 'xray-linux-*' -o -name 'xray' \) | head -n 1 || true)"
+    bgeoip="$(find "${tmp_extract}" -maxdepth 3 -type f -name 'geoip.dat' | head -n 1 || true)"
+    bgeosite="$(find "${tmp_extract}" -maxdepth 3 -type f -name 'geosite.dat' | head -n 1 || true)"
+    bmenu="$(find "${tmp_extract}" -maxdepth 3 -type f -name 'hunnter-ui.sh' | head -n 1 || true)"
+    if [[ -n "${bxray}" ]]; then
+      install -m 0755 "${bxray}" "${BIN_DIR}/${XRAY_BIN_NAME}"
+      ok "Installed bundled Xray-core (${XRAY_BIN_NAME}) from all-in-one package."
+    fi
+    if [[ -n "${bgeoip}" ]]; then
+      install -m 0644 "${bgeoip}" "${BIN_DIR}/geoip.dat"
+    fi
+    if [[ -n "${bgeosite}" ]]; then
+      install -m 0644 "${bgeosite}" "${BIN_DIR}/geosite.dat"
+    fi
+    if [[ -n "${bmenu}" ]]; then
+      install -m 0755 "${bmenu}" /usr/local/bin/hunnter-ui
+      BUNDLE_MENU_INSTALLED="true"
+    fi
   else
     install -m 0755 "${src_file}" "${INSTALL_DIR}/x-ui"
   fi
@@ -134,12 +209,15 @@ install_binary() {
   fi
 
   local src=""
+  local base="hunnter-ui-linux-${HUNNTER_ARCH}"
   for candidate in \
     "${HUNNTER_BIN_FILE}" \
-    "${script_dir:+${script_dir}/hunnter-ui-linux-amd64}" \
-    "${script_dir:+${script_dir}/hunnter-ui-linux-amd64.tar.gz}" \
-    "./hunnter-ui-linux-amd64" \
-    "./hunnter-ui-linux-amd64.tar.gz"
+    "${script_dir:+${script_dir}/${base}.tar.gz}" \
+    "${script_dir:+${script_dir}/${base}.tar.xz}" \
+    "${script_dir:+${script_dir}/${base}}" \
+    "./${base}.tar.gz" \
+    "./${base}.tar.xz" \
+    "./${base}"
   do
     if [[ -n "${candidate}" && -f "${candidate}" ]]; then
       src="${candidate}"
@@ -151,42 +229,62 @@ install_binary() {
   systemctl stop x-ui >/dev/null 2>&1 || true
 
   if [[ -n "${src}" ]]; then
-    info "Installing Hunnter-UI v${HUNNTER_VERSION} from local file: ${src}"
+    info "Installing Hunnter-UI v${HUNNTER_VERSION} (${HUNNTER_ARCH}) from local file: ${src}"
     extract_and_install_binary "${src}"
+  elif [[ -n "${HUNNTER_BIN_URL}" ]]; then
+    info "Downloading Hunnter-UI v${HUNNTER_VERSION} from ${HUNNTER_BIN_URL} ..."
+    local tmp_bin
+    tmp_bin="$(mktemp)"
+    fast_download "${HUNNTER_BIN_URL}" "${tmp_bin}"
+    extract_and_install_binary "${tmp_bin}"
+    rm -f "${tmp_bin}"
   elif [[ -n "${GH_REPO}" && -n "${GH_TOKEN}" ]]; then
-    info "Downloading Hunnter-UI ${GH_TAG} from Private GitHub repo (${GH_REPO})..."
+    info "Downloading Hunnter-UI ${GH_TAG} (${HUNNTER_ARCH}) from Private GitHub repo (${GH_REPO})..."
     local release_json asset_id asset_name tmp_bin
     release_json="$(curl -fsSL \
       -H "Authorization: Bearer ${GH_TOKEN}" \
       -H "Accept: application/vnd.github+json" \
       "https://api.github.com/repos/${GH_REPO}/releases/tags/${GH_TAG}")"
-    asset_id="$(echo "${release_json}" | jq -r '.assets[] | select(.name == "hunnter-ui-linux-amd64.tar.gz") | .id' | head -n 1)"
-    asset_name="hunnter-ui-linux-amd64.tar.gz"
-    if [[ -z "${asset_id}" || "${asset_id}" == "null" ]]; then
-      asset_id="$(echo "${release_json}" | jq -r '.assets[] | select(.name == "hunnter-ui-linux-amd64") | .id' | head -n 1)"
-      asset_name="hunnter-ui-linux-amd64"
-    fi
-    if [[ -z "${asset_id}" || "${asset_id}" == "null" ]]; then
-      fatal "Asset 'hunnter-ui-linux-amd64(.tar.gz)' not found in ${GH_REPO} release ${GH_TAG}."
+    for name in "${base}.tar.gz" "${base}.tar.xz" "${base}"; do
+      asset_id="$(echo "${release_json}" | jq -r --arg n "${name}" '.assets[] | select(.name == $n) | .id' | head -n 1)"
+      if [[ -n "${asset_id}" && "${asset_id}" != "null" ]]; then
+        asset_name="${name}"
+        break
+      fi
+    done
+    if [[ -z "${asset_id:-}" || "${asset_id}" == "null" ]]; then
+      fatal "Release asset ${base}.tar.gz not found in ${GH_REPO} release ${GH_TAG}."
     fi
     info "Fetching release asset ${asset_name} (id=${asset_id})..."
     tmp_bin="$(mktemp)"
-    curl -fL --retry 3 --connect-timeout 15 \
+    fast_download \
+      "https://api.github.com/repos/${GH_REPO}/releases/assets/${asset_id}" \
+      "${tmp_bin}" \
       -H "Authorization: Bearer ${GH_TOKEN}" \
-      -H "Accept: application/octet-stream" \
-      -o "${tmp_bin}" \
-      "https://api.github.com/repos/${GH_REPO}/releases/assets/${asset_id}"
+      -H "Accept: application/octet-stream"
     extract_and_install_binary "${tmp_bin}"
     rm -f "${tmp_bin}"
-  elif [[ -n "${HUNNTER_BIN_URL}" ]]; then
-    info "Downloading Hunnter-UI v${HUNNTER_VERSION} from ${HUNNTER_BIN_URL} ..."
-    local tmp_bin
+  elif [[ -n "${GH_REPO}" ]]; then
+    info "Downloading Hunnter-UI ${GH_TAG} (${HUNNTER_ARCH}) All-in-One bundle from GitHub (${GH_REPO})..."
+    local tmp_bin downloaded="false"
     tmp_bin="$(mktemp)"
-    curl -fL --retry 3 --connect-timeout 15 -o "${tmp_bin}" "${HUNNTER_BIN_URL}"
+    for name in "${base}.tar.gz" "${base}.tar.xz" "${base}"; do
+      local url="https://github.com/${GH_REPO}/releases/download/${GH_TAG}/${name}"
+      if curl -fsSLI --connect-timeout 10 "${url}" >/dev/null 2>&1; then
+        info "Fetching ${name} (8-stream fast download)..."
+        fast_download "${url}" "${tmp_bin}"
+        downloaded="true"
+        break
+      fi
+    done
+    if [[ "${downloaded}" != "true" ]]; then
+      rm -f "${tmp_bin}"
+      fatal "Could not download ${base}.tar.gz (${GH_TAG}) from https://github.com/${GH_REPO}. If the repo is private, pass GH_TOKEN."
+    fi
     extract_and_install_binary "${tmp_bin}"
     rm -f "${tmp_bin}"
   else
-    fatal "No binary found. Place 'hunnter-ui-linux-amd64(.tar.gz)' beside this script, set HUNNTER_BIN_URL, or set GH_REPO + GH_TOKEN for a private repo."
+    fatal "No binary source found."
   fi
 
   local ver
@@ -195,9 +293,9 @@ install_binary() {
 }
 
 install_xray_and_geodata() {
-  local xray_bin="${BIN_DIR}/xray-linux-amd64"
+  local xray_bin="${BIN_DIR}/${XRAY_BIN_NAME}"
   if [[ ! -x "${xray_bin}" ]]; then
-    info "Installing Xray-core (linux-64)..."
+    info "Installing Xray-core (linux-${XRAY_ZIP_ARCH})..."
     local tag="${XRAY_VERSION}"
     if [[ "${tag}" == "latest" ]]; then
       tag="$(curl -fsSL https://api.github.com/repos/XTLS/Xray-core/releases/latest | jq -r '.tag_name // empty' || true)"
@@ -208,9 +306,9 @@ install_xray_and_geodata() {
     fi
     local tmp_dir
     tmp_dir="$(mktemp -d)"
-    curl -fL --retry 3 --connect-timeout 15 \
-      -o "${tmp_dir}/xray.zip" \
-      "https://github.com/XTLS/Xray-core/releases/download/${tag}/Xray-linux-64.zip"
+    fast_download \
+      "https://github.com/XTLS/Xray-core/releases/download/${tag}/Xray-linux-${XRAY_ZIP_ARCH}.zip" \
+      "${tmp_dir}/xray.zip"
     unzip -qo "${tmp_dir}/xray.zip" -d "${tmp_dir}"
     install -m 0755 "${tmp_dir}/xray" "${xray_bin}"
     [[ -f "${tmp_dir}/geoip.dat" ]] && install -m 0644 "${tmp_dir}/geoip.dat" "${BIN_DIR}/geoip.dat"
@@ -276,11 +374,13 @@ Alias=x-ui.service
 EOF
 
   # Install full interactive Hunnter-UI management menu (/usr/local/bin/hunnter-ui & x-ui)
-  local script_dir="" menu_installed="false"
+  local script_dir="" menu_installed="${BUNDLE_MENU_INSTALLED}"
   if [[ -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
     script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
   fi
-  if [[ -n "${script_dir}" && -f "${script_dir}/hunnter-ui.sh" ]]; then
+  if [[ "${menu_installed}" == "true" ]]; then
+    ok "Installed bundled interactive CLI menu (/usr/local/bin/hunnter)."
+  elif [[ -n "${script_dir}" && -f "${script_dir}/hunnter-ui.sh" ]]; then
     install -m 0755 "${script_dir}/hunnter-ui.sh" /usr/local/bin/hunnter-ui
     menu_installed="true"
   elif [[ -f "./hunnter-ui.sh" ]]; then
@@ -302,6 +402,14 @@ EOF
     local tmp_menu
     tmp_menu="$(mktemp)"
     if curl -fsSL -o "${tmp_menu}" "${HUNNTER_MENU_URL}"; then
+      install -m 0755 "${tmp_menu}" /usr/local/bin/hunnter-ui
+      menu_installed="true"
+    fi
+    rm -f "${tmp_menu}"
+  elif [[ -n "${GH_REPO}" ]]; then
+    local tmp_menu
+    tmp_menu="$(mktemp)"
+    if curl -fsSL -o "${tmp_menu}" "https://raw.githubusercontent.com/${GH_REPO}/main/hunnter-ui.sh"; then
       install -m 0755 "${tmp_menu}" /usr/local/bin/hunnter-ui
       menu_installed="true"
     fi
@@ -347,6 +455,9 @@ EOF
 
 configure_fail2ban_iplimit() {
   info "Configuring Fail2ban 3x-ipl jail (bantime=${FAIL2BAN_BANTIME_MINUTES}m, Iran-only IP limit)..."
+  if ! command -v fail2ban-client >/dev/null 2>&1; then
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq fail2ban
+  fi
   mkdir -p /etc/fail2ban/jail.d /etc/fail2ban/filter.d /etc/fail2ban/action.d "${LOG_DIR}"
   touch "${LOG_DIR}/3xipl.log" "${LOG_DIR}/3xipl-banned.log"
 
@@ -421,6 +532,16 @@ configure_initial_panel() {
     if [[ -n "${PANEL_PASS}" ]]; then args+=("-password" "${PANEL_PASS}"); fi
     XUI_DB_FOLDER="${DB_DIR}" XUI_BIN_FOLDER="${BIN_DIR}" XUI_LOG_FOLDER="${LOG_DIR}" \
       "${INSTALL_DIR}/x-ui" setting "${args[@]}" >/dev/null || true
+
+    # Avoid startup failure if default subscription port 2096 is already used by another service.
+    if ss -tln | grep -qE '[:.]2096\b'; then
+      local free_sub=2097
+      while ss -tln | grep -qE "[:.]${free_sub}\b" && (( free_sub < 2150 )); do
+        ((free_sub++))
+      done
+      warn "Port 2096 is already in use; assigning Hunnter-UI subscription server to port ${free_sub}."
+      sqlite3 "${DB_DIR}/x-ui.db" "DELETE FROM settings WHERE key='subPort'; INSERT INTO settings(key, value) VALUES('subPort', '${free_sub}');" >/dev/null 2>&1 || true
+    fi
   fi
 
   systemctl restart "${SERVICE_NAME}"
@@ -458,7 +579,11 @@ main() {
   install_binary
   install_xray_and_geodata
   write_env_and_service
-  configure_fail2ban_iplimit
+  if [[ "${INSTALL_FAIL2BAN}" == "true" ]]; then
+    configure_fail2ban_iplimit
+  else
+    info "Fail2ban IP-Limit skipped (optional — install anytime via Web Panel: Routing -> Fail2ban or CLI: hunnter -> 19)."
+  fi
   configure_initial_panel
   print_summary
 }
