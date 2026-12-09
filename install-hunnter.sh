@@ -519,29 +519,63 @@ EOF
   ok "Fail2ban jail '3x-ipl' configured (${FAIL2BAN_BANTIME_MINUTES}m ban; SSH & panel ports exempt)."
 }
 
+PANEL_FRESH_INSTALL="false"
+SUB_PORT_ACTUAL="2096"
+
 configure_initial_panel() {
   local first_install="false"
   if [[ ! -f "${DB_DIR}/x-ui.db" ]]; then
     first_install="true"
+    PANEL_FRESH_INSTALL="true"
   fi
 
   if [[ "${first_install}" == "true" ]]; then
-    info "Initializing fresh Hunnter-UI database..."
-    local args=("-port" "${PANEL_PORT}")
-    if [[ -n "${PANEL_USER}" ]]; then args+=("-username" "${PANEL_USER}"); fi
-    if [[ -n "${PANEL_PASS}" ]]; then args+=("-password" "${PANEL_PASS}"); fi
+    if [[ -z "${PANEL_USER}" && -z "${PANEL_PASS}" && -r /dev/tty ]]; then
+      echo ""
+      echo -e "${CYAN}==============================================================${NC}"
+      echo -e "${CYAN}  Panel Access Setup (Press Enter to keep defaults)${NC}"
+      echo -e "${CYAN}==============================================================${NC}"
+      local in_user="" in_pass="" in_port=""
+      read -rp "  Panel Username [default: admin]: " in_user </dev/tty || true
+      read -rp "  Panel Password [default: admin]: " in_pass </dev/tty || true
+      read -rp "  Panel Port     [default: ${PANEL_PORT}]: " in_port </dev/tty || true
+      [[ -n "${in_user}" ]] && PANEL_USER="${in_user}"
+      [[ -n "${in_pass}" ]] && PANEL_PASS="${in_pass}"
+      if [[ -n "${in_port}" ]]; then
+        if [[ "${in_port}" =~ ^[0-9]+$ ]] && (( in_port >= 1 && in_port <= 65535 )); then
+          PANEL_PORT="${in_port}"
+        else
+          warn "Invalid port '${in_port}'; keeping default port ${PANEL_PORT}."
+        fi
+      fi
+    fi
+
+    [[ -z "${PANEL_USER}" ]] && PANEL_USER="admin"
+    [[ -z "${PANEL_PASS}" ]] && PANEL_PASS="admin"
+
+    info "Initializing fresh Hunnter-UI database (port=${PANEL_PORT}, user=${PANEL_USER})..."
     XUI_DB_FOLDER="${DB_DIR}" XUI_BIN_FOLDER="${BIN_DIR}" XUI_LOG_FOLDER="${LOG_DIR}" \
-      "${INSTALL_DIR}/x-ui" setting "${args[@]}" >/dev/null || true
+      "${INSTALL_DIR}/x-ui" setting \
+      -port "${PANEL_PORT}" \
+      -username "${PANEL_USER}" \
+      -password "${PANEL_PASS}" >/dev/null || true
 
     # Avoid startup failure if default subscription port 2096 is already used by another service.
-    if ss -tln | grep -qE '[:.]2096\b'; then
+    if ss -tln | grep -qE '[:.]2096\b' || [[ "${PANEL_PORT}" == "2096" ]]; then
       local free_sub=2097
-      while ss -tln | grep -qE "[:.]${free_sub}\b" && (( free_sub < 2150 )); do
+      while { ss -tln | grep -qE "[:.]${free_sub}\b" || [[ "${free_sub}" == "${PANEL_PORT}" ]]; } && (( free_sub < 2150 )); do
         ((free_sub++))
       done
-      warn "Port 2096 is already in use; assigning Hunnter-UI subscription server to port ${free_sub}."
+      warn "Port 2096 is in use; assigning Hunnter-UI subscription server to port ${free_sub}."
       sqlite3 "${DB_DIR}/x-ui.db" "DELETE FROM settings WHERE key='subPort'; INSERT INTO settings(key, value) VALUES('subPort', '${free_sub}');" >/dev/null 2>&1 || true
+      SUB_PORT_ACTUAL="${free_sub}"
     fi
+  else
+    local db_port db_sub
+    db_port="$(sqlite3 "${DB_DIR}/x-ui.db" "SELECT value FROM settings WHERE key='webPort' LIMIT 1;" 2>/dev/null || true)"
+    db_sub="$(sqlite3 "${DB_DIR}/x-ui.db" "SELECT value FROM settings WHERE key='subPort' LIMIT 1;" 2>/dev/null || true)"
+    [[ -n "${db_port}" ]] && PANEL_PORT="${db_port}"
+    [[ -n "${db_sub}" ]] && SUB_PORT_ACTUAL="${db_sub}"
   fi
 
   systemctl restart "${SERVICE_NAME}"
@@ -557,17 +591,25 @@ configure_initial_panel() {
 print_summary() {
   local ip
   ip="$(curl -fsS --max-time 4 https://api.ipify.org 2>/dev/null || hostname -I | awk '{print $1}')"
+  [[ -z "${ip}" ]] && ip="YOUR_SERVER_IP"
   echo ""
   echo -e "${GREEN}==============================================================${NC}"
   echo -e "${GREEN}  Hunnter-UI v${HUNNTER_VERSION} Installed Successfully!${NC}"
   echo -e "${GREEN}==============================================================${NC}"
-  XUI_DB_FOLDER="${DB_DIR}" XUI_BIN_FOLDER="${BIN_DIR}" XUI_LOG_FOLDER="${LOG_DIR}" \
-    "${INSTALL_DIR}/x-ui" setting -show || true
-  echo ""
-  echo -e "  Panel URL : ${CYAN}http://${ip}:${PANEL_PORT}${NC}"
-  echo -e "  Menu CLI  : ${CYAN}hunnter${NC} (or ${CYAN}hunnter-ui${NC}) for interactive management menu"
-  echo -e "  Quick CLI : ${CYAN}hunnter {status|restart|logs|info|fail2ban|bans|unban|vpn}${NC}"
-  echo -e "  First Login (if auto-generated): check ${YELLOW}journalctl -u hunnter-ui -n 30${NC}"
+  echo -e "  Panel URL       : ${CYAN}http://${ip}:${PANEL_PORT}${NC}"
+  echo -e "  Panel Port      : ${CYAN}${PANEL_PORT}${NC}"
+  echo -e "  Sub Port        : ${CYAN}${SUB_PORT_ACTUAL}${NC}"
+  if [[ "${PANEL_FRESH_INSTALL}" == "true" ]]; then
+    echo -e "  Username        : ${YELLOW}${PANEL_USER}${NC}"
+    echo -e "  Password        : ${YELLOW}${PANEL_PASS}${NC}"
+  else
+    echo -e "  Credentials     : ${YELLOW}(kept from existing database)${NC}"
+  fi
+  echo -e "--------------------------------------------------------------"
+  echo -e "  Management Menu : Type ${GREEN}hunnter${NC} or ${GREEN}hunnter-ui${NC} to open the menu"
+  echo -e "  Quick Commands  : ${CYAN}hunnter {status|restart|logs|info|fail2ban|vpn}${NC}"
+  echo -e "  Fail2ban (Opt)  : Enable anytime in Web Panel (Routing -> Fail2ban)"
+  echo -e "                    or via CLI menu (${GREEN}hunnter${NC} -> Option 19)"
   echo -e "${GREEN}==============================================================${NC}"
 }
 

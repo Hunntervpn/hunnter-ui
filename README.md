@@ -5,7 +5,7 @@
 ### Next-Generation Multi-Protocol VPN Control Panel — Engineered for Speed, Precision & Cyber-Glass Aesthetics
 
 [![Version](https://img.shields.io/badge/Release-v2.0.1-7c3aed?style=for-the-badge)](https://t.me/hunnter_vpn)
-[![Platform](https://img.shields.io/badge/Linux%20%7C%20Windows-amd64%20%7C%20arm64%20%7C%20386%20%7C%20arm%20%7C%20s390x-06b6d4?style=for-the-badge)](https://github.com/Hunntervpn/hunnter-ui/releases)
+[![Platform](https://img.shields.io/badge/Platform-Linux%20%26%20Windows%20(8%20Arch)-06b6d4?style=for-the-badge)](https://github.com/Hunntervpn/hunnter-ui/releases)
 [![Telegram](https://img.shields.io/badge/Telegram-@hunnter__vpn-229ED9?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/hunnter_vpn)
 [![License](https://img.shields.io/badge/License-GPL--3.0-84cc16?style=for-the-badge)](#license)
 
@@ -83,6 +83,15 @@ hunnter vpn            # Live IKEv2 / OpenVPN / L2TP runtime status
 hunnter bbr            # Enable TCP BBR
 hunnter geo            # Update geoip.dat & geosite.dat
 ```
+
+---
+
+## Technology Stack & Supported Languages
+
+- **Backend & Core:** `Go 1.27` (Gin, GORM/SQLite, Xray-core v26.11.9 gRPC, strongSwan/swanctl, OpenVPN, xl2tpd/ppp)
+- **Web Interface:** `TypeScript`, `React`, `Ant Design`, `Vite`, `CSS3` (Cyber-Glass & Dark Themes)
+- **Server Automation & CLI:** `Bash` (`install-hunnter.sh`, 26-option interactive `hunnter` CLI)
+- **Panel UI Languages (14):** `English`, `فارسی (Persian + RTL)`, `العربية`, `Русский`, `Українська`, `Türkçe`, `中文 (简体 / 繁體)`, `Español`, `Português`, `日本語`, `Tiếng Việt`, `Bahasa Indonesia`, `Slovenčina`
 
 ---
 
