@@ -104,6 +104,25 @@ EOF
   ok "Kernel networking parameters applied."
 }
 
+extract_and_install_binary() {
+  local src_file="$1"
+  local tmp_extract
+  tmp_extract="$(mktemp -d)"
+  if tar -tzf "${src_file}" >/dev/null 2>&1; then
+    tar -xzf "${src_file}" -C "${tmp_extract}"
+    local extracted
+    extracted="$(find "${tmp_extract}" -maxdepth 2 -type f \( -name 'hunnter-ui-linux-amd64' -o -name 'x-ui' \) | head -n 1)"
+    if [[ -z "${extracted}" ]]; then
+      rm -rf "${tmp_extract}"
+      fatal "Archive ${src_file} did not contain hunnter-ui-linux-amd64."
+    fi
+    install -m 0755 "${extracted}" "${INSTALL_DIR}/x-ui"
+  else
+    install -m 0755 "${src_file}" "${INSTALL_DIR}/x-ui"
+  fi
+  rm -rf "${tmp_extract}"
+}
+
 install_binary() {
   mkdir -p "${INSTALL_DIR}" "${BIN_DIR}" "${DB_DIR}" "${LOG_DIR}"
   chmod 700 "${DB_DIR}"
@@ -114,48 +133,59 @@ install_binary() {
   fi
 
   local src=""
-  if [[ -n "${HUNNTER_BIN_FILE}" && -f "${HUNNTER_BIN_FILE}" ]]; then
-    src="${HUNNTER_BIN_FILE}"
-  elif [[ -n "${script_dir}" && -f "${script_dir}/hunnter-ui-linux-amd64" ]]; then
-    src="${script_dir}/hunnter-ui-linux-amd64"
-  elif [[ -f "./hunnter-ui-linux-amd64" ]]; then
-    src="./hunnter-ui-linux-amd64"
-  fi
+  for candidate in \
+    "${HUNNTER_BIN_FILE}" \
+    "${script_dir:+${script_dir}/hunnter-ui-linux-amd64}" \
+    "${script_dir:+${script_dir}/hunnter-ui-linux-amd64.tar.gz}" \
+    "./hunnter-ui-linux-amd64" \
+    "./hunnter-ui-linux-amd64.tar.gz"
+  do
+    if [[ -n "${candidate}" && -f "${candidate}" ]]; then
+      src="${candidate}"
+      break
+    fi
+  done
 
   systemctl stop "${SERVICE_NAME}" >/dev/null 2>&1 || true
   systemctl stop x-ui >/dev/null 2>&1 || true
 
   if [[ -n "${src}" ]]; then
-    info "Installing Hunnter-UI v${HUNNTER_VERSION} from local binary: ${src}"
-    install -m 0755 "${src}" "${INSTALL_DIR}/x-ui"
+    info "Installing Hunnter-UI v${HUNNTER_VERSION} from local file: ${src}"
+    extract_and_install_binary "${src}"
   elif [[ -n "${GH_REPO}" && -n "${GH_TOKEN}" ]]; then
     info "Downloading Hunnter-UI ${GH_TAG} from Private GitHub repo (${GH_REPO})..."
-    local release_json asset_id tmp_bin
+    local release_json asset_id asset_name tmp_bin
     release_json="$(curl -fsSL \
       -H "Authorization: Bearer ${GH_TOKEN}" \
       -H "Accept: application/vnd.github+json" \
       "https://api.github.com/repos/${GH_REPO}/releases/tags/${GH_TAG}")"
-    asset_id="$(echo "${release_json}" | jq -r '.assets[] | select(.name == "hunnter-ui-linux-amd64") | .id' | head -n 1)"
+    asset_id="$(echo "${release_json}" | jq -r '.assets[] | select(.name == "hunnter-ui-linux-amd64.tar.gz") | .id' | head -n 1)"
+    asset_name="hunnter-ui-linux-amd64.tar.gz"
     if [[ -z "${asset_id}" || "${asset_id}" == "null" ]]; then
-      fatal "Asset 'hunnter-ui-linux-amd64' not found in ${GH_REPO} release ${GH_TAG}."
+      asset_id="$(echo "${release_json}" | jq -r '.assets[] | select(.name == "hunnter-ui-linux-amd64") | .id' | head -n 1)"
+      asset_name="hunnter-ui-linux-amd64"
     fi
+    if [[ -z "${asset_id}" || "${asset_id}" == "null" ]]; then
+      fatal "Asset 'hunnter-ui-linux-amd64(.tar.gz)' not found in ${GH_REPO} release ${GH_TAG}."
+    fi
+    info "Fetching release asset ${asset_name} (id=${asset_id})..."
     tmp_bin="$(mktemp)"
     curl -fL --retry 3 --connect-timeout 15 \
       -H "Authorization: Bearer ${GH_TOKEN}" \
       -H "Accept: application/octet-stream" \
       -o "${tmp_bin}" \
       "https://api.github.com/repos/${GH_REPO}/releases/assets/${asset_id}"
-    install -m 0755 "${tmp_bin}" "${INSTALL_DIR}/x-ui"
+    extract_and_install_binary "${tmp_bin}"
     rm -f "${tmp_bin}"
   elif [[ -n "${HUNNTER_BIN_URL}" ]]; then
     info "Downloading Hunnter-UI v${HUNNTER_VERSION} from ${HUNNTER_BIN_URL} ..."
     local tmp_bin
     tmp_bin="$(mktemp)"
     curl -fL --retry 3 --connect-timeout 15 -o "${tmp_bin}" "${HUNNTER_BIN_URL}"
-    install -m 0755 "${tmp_bin}" "${INSTALL_DIR}/x-ui"
+    extract_and_install_binary "${tmp_bin}"
     rm -f "${tmp_bin}"
   else
-    fatal "No binary found. Place 'hunnter-ui-linux-amd64' beside this script, set HUNNTER_BIN_URL, or set GH_REPO + GH_TOKEN for a private repo."
+    fatal "No binary found. Place 'hunnter-ui-linux-amd64(.tar.gz)' beside this script, set HUNNTER_BIN_URL, or set GH_REPO + GH_TOKEN for a private repo."
   fi
 
   local ver

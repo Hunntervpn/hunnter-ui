@@ -42,16 +42,17 @@
 
 ## Quick Install (Ubuntu `amd64`)
 
-### Option 1 — One-Line Remote Install
-Set `HUNNTER_BIN_URL` to your release asset URL (or edit it directly inside `install-hunnter.sh`), then run as `root` on Ubuntu `20.04 / 22.04 / 24.04`:
+### Option 1 — Private GitHub Repo (One-Line Install)
+Generate a read-only GitHub Personal Access Token (`Contents: Read-only`) and run as `root` on Ubuntu `20.04 / 22.04 / 24.04`:
 
 ```bash
-HUNNTER_BIN_URL="https://github.com/YOUR_USER/YOUR_REPO/releases/download/v2.0.1/hunnter-ui-linux-amd64" \
-  bash <(curl -Ls https://raw.githubusercontent.com/YOUR_USER/YOUR_REPO/main/install-hunnter.sh)
+GH_TOKEN="YOUR_GITHUB_TOKEN" GH_REPO="Fawadweb3/hunnter-ui" \
+  bash <(curl -fsSL -H "Authorization: Bearer YOUR_GITHUB_TOKEN" -H "Accept: application/vnd.github.raw+json" \
+  https://api.github.com/repos/Fawadweb3/hunnter-ui/contents/install-hunnter.sh)
 ```
 
 ### Option 2 — Local Install
-Upload `hunnter-ui-linux-amd64` and `install-hunnter.sh` to the same folder on your Ubuntu server and run:
+Upload `hunnter-ui-linux-amd64.tar.gz` (or `hunnter-ui-linux-amd64`) and `install-hunnter.sh` to the same folder on your Ubuntu server and run:
 
 ```bash
 sudo bash install-hunnter.sh
