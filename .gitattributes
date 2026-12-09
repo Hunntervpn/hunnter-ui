@@ -1,0 +1,4 @@
+examples/** linguist-documentation=false
+examples/**/*.go linguist-detectable=true
+examples/**/*.ts linguist-detectable=true
+configs/*.css linguist-detectable=true
