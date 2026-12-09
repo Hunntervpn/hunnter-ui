@@ -76,9 +76,10 @@ check_system() {
 }
 
 install_dependencies() {
-  info "Installing system & VPN runtime dependencies..."
+  info "Updating apt package lists..."
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -qq
+  info "Installing system & VPN runtime packages (OpenVPN, strongSwan, xl2tpd, ppp)..."
   apt-get install -y -qq \
     curl wget unzip tar xz-utils ca-certificates jq iproute2 iptables sqlite3 \
     strongswan-swanctl charon-systemd libcharon-extra-plugins \
@@ -120,43 +121,213 @@ EOF
   ok "Kernel networking parameters applied."
 }
 
+render_download_progress() {
+  local done_bytes="${1:-0}"
+  local total_bytes="${2:-0}"
+  local start_ts="${3:-0}"
+  local is_done="${4:-0}"
+
+  local now elapsed elapsed_safe cols bar_w fill_ch empty_ch
+  now="$(date +%s)"
+  elapsed=$(( now - start_ts ))
+  if (( elapsed < 0 )); then elapsed=0; fi
+  elapsed_safe=$(( elapsed < 1 ? 1 : elapsed ))
+
+  cols="$(tput cols 2>/dev/null || echo 80)"
+  if [[ ! "${cols}" =~ ^[0-9]+$ ]] || (( cols < 60 )); then
+    cols=80
+  fi
+  if (( cols >= 106 )); then
+    bar_w=34
+  elif (( cols >= 92 )); then
+    bar_w=26
+  elif (( cols >= 78 )); then
+    bar_w=20
+  else
+    bar_w=14
+  fi
+
+  if [[ "${LANG:-}${LC_ALL:-}" == *UTF-8* || "${LANG:-}${LC_ALL:-}" == *utf8* ]]; then
+    fill_ch='█'
+    empty_ch='░'
+  else
+    fill_ch='#'
+    empty_ch='-'
+  fi
+
+  local bps speed_str done_mb time_str
+  bps=$(( done_bytes / elapsed_safe ))
+  speed_str="$(awk -v b="${bps}" 'BEGIN{
+    if (b >= 1048576) printf "%.2f MB/s", b/1048576;
+    else printf "%.0f KB/s", b/1024;
+  }')"
+  done_mb="$(awk -v b="${done_bytes}" 'BEGIN{printf "%.1f", b/1048576}')"
+  printf -v time_str "%02d:%02d" $(( elapsed / 60 )) $(( elapsed % 60 ))
+
+  if (( total_bytes > 0 )); then
+    if (( done_bytes > total_bytes )); then done_bytes="${total_bytes}"; fi
+    local pct filled_len empty_len total_mb eta_str bar_filled="" bar_empty="" j
+    if (( is_done == 1 )); then
+      pct=100
+      done_bytes="${total_bytes}"
+      done_mb="$(awk -v b="${total_bytes}" 'BEGIN{printf "%.1f", b/1048576}')"
+    else
+      pct=$(( done_bytes * 100 / total_bytes ))
+      if (( pct > 99 )); then pct=99; fi
+    fi
+    total_mb="$(awk -v b="${total_bytes}" 'BEGIN{printf "%.1f", b/1048576}')"
+    filled_len=$(( pct * bar_w / 100 ))
+    empty_len=$(( bar_w - filled_len ))
+    for ((j = 0; j < filled_len; j++)); do bar_filled+="${fill_ch}"; done
+    for ((j = 0; j < empty_len; j++)); do bar_empty+="${empty_ch}"; done
+
+    if (( is_done == 1 )); then
+      printf '\r\033[K %bDownload%b [%b%s%b] %b100%%%b | %s/%s MB | %s | %s | Done\n' \
+        "${GREEN}" "${NC}" "${GREEN}" "${bar_filled}" "${NC}" "${GREEN}" "${NC}" \
+        "${done_mb}" "${total_mb}" "${speed_str}" "${time_str}"
+    else
+      if (( bps > 0 && done_bytes < total_bytes )); then
+        local eta_sec=$(( (total_bytes - done_bytes) / bps ))
+        if (( eta_sec > 5999 )); then
+          eta_str=">99m"
+        else
+          printf -v eta_str "%02d:%02d" $(( eta_sec / 60 )) $(( eta_sec % 60 ))
+        fi
+      else
+        eta_str="--:--"
+      fi
+      printf '\r\033[K %bDownload%b [%b%s%b%s] %b%3d%%%b | %s/%s MB | %s | %s | ETA %s' \
+        "${CYAN}" "${NC}" "${GREEN}" "${bar_filled}" "${NC}" "${bar_empty}" \
+        "${YELLOW}" "${pct}" "${NC}" "${done_mb}" "${total_mb}" "${speed_str}" "${time_str}" "${eta_str}"
+    fi
+  else
+    local pos=$(( elapsed % bar_w ))
+    local bar_str="" j
+    for ((j = 0; j < bar_w; j++)); do
+      if (( j == pos || j == (pos + 1) % bar_w || j == (pos + 2) % bar_w )); then
+        bar_str+="${fill_ch}"
+      else
+        bar_str+="${empty_ch}"
+      fi
+    done
+    if (( is_done == 1 )); then
+      local full_bar=""
+      for ((j = 0; j < bar_w; j++)); do full_bar+="${fill_ch}"; done
+      printf '\r\033[K %bDownload%b [%b%s%b] %b100%%%b | %s MB | %s | %s | Done\n' \
+        "${GREEN}" "${NC}" "${GREEN}" "${full_bar}" "${NC}" "${GREEN}" "${NC}" \
+        "${done_mb}" "${speed_str}" "${time_str}"
+    else
+      printf '\r\033[K %bDownload%b [%b%s%b] %s MB | %s | %s' \
+        "${CYAN}" "${NC}" "${GREEN}" "${bar_str}" "${NC}" "${done_mb}" "${speed_str}" "${time_str}"
+    fi
+  fi
+}
+
 fast_download() {
   local url="$1"
   local out_file="$2"
   shift 2
   local hdrs=("$@")
-  local final_url size parts=8
+  local final_url="" size=0 accept_ranges="" parts=8 hdr_tmp
 
-  final_url="$(curl -fsSLI "${hdrs[@]}" -o /dev/null -w '%{url_effective}' "${url}" 2>/dev/null || true)"
-  if [[ -n "${final_url}" ]]; then
-    size="$(curl -fsSLI "${final_url}" 2>/dev/null | grep -i '^content-length:' | tail -n 1 | awk '{print $2}' | tr -d '\r' || true)"
+  hdr_tmp="$(mktemp)"
+  final_url="$(curl -fsSLI --connect-timeout 15 ${hdrs[@]+"${hdrs[@]}"} -D "${hdr_tmp}" -o /dev/null -w '%{url_effective}' "${url}" 2>/dev/null || true)"
+  if [[ -s "${hdr_tmp}" ]]; then
+    size="$({ grep -i '^content-length:' "${hdr_tmp}" || true; } | tail -n 1 | awk '{print $2}' | tr -d '\r')"
+    if grep -qi '^accept-ranges:.*bytes' "${hdr_tmp}"; then
+      accept_ranges="bytes"
+    fi
   fi
-  if [[ -n "${final_url}" && "${size:-0}" =~ ^[0-9]+$ && "${size}" -gt 4194304 ]]; then
+  rm -f "${hdr_tmp}"
+  if [[ ! "${size:-0}" =~ ^[0-9]+$ ]]; then size=0; fi
+
+  local start_ts
+  start_ts="$(date +%s)"
+
+  if [[ -n "${final_url}" && "${size}" -gt 4194304 ]] && \
+     [[ "${accept_ranges}" == "bytes" || "${final_url}" == *githubusercontent.com* || "${final_url}" == *github.com* ]]; then
     local tmp_dir chunk i start end idx failed=0
+    local -a pids=()
     tmp_dir="$(mktemp -d)"
     chunk=$(( (size + parts - 1) / parts ))
+
     for ((i = 0; i < parts; i++)); do
       start=$(( i * chunk ))
       end=$(( start + chunk - 1 ))
-      (( end >= size )) && end=$(( size - 1 ))
+      if (( end >= size )); then end=$(( size - 1 )); fi
       printf -v idx "%02d" "${i}"
       curl -fsSL --retry 4 --retry-delay 1 --connect-timeout 15 -r "${start}-${end}" \
         -o "${tmp_dir}/p_${idx}" "${final_url}" &
+      pids+=("$!")
     done
-    wait || failed=1
+
+    trap 'for p in "${pids[@]}"; do kill "$p" 2>/dev/null || true; done; rm -rf "${tmp_dir}"; echo ""; exit 130' INT TERM
+
+    render_download_progress 0 "${size}" "${start_ts}" 0
+    while true; do
+      local alive=0 p cur_bytes=0
+      for p in "${pids[@]}"; do
+        if kill -0 "${p}" 2>/dev/null; then
+          alive=1
+          break
+        fi
+      done
+      cur_bytes="$({ stat -c%s "${tmp_dir}"/p_* 2>/dev/null || true; } | awk '{s+=$1} END{print s+0}')"
+      if (( alive == 0 )); then
+        break
+      fi
+      render_download_progress "${cur_bytes}" "${size}" "${start_ts}" 0
+      sleep 0.25
+    done
+
+    for p in "${pids[@]}"; do
+      wait "${p}" || failed=1
+    done
+    trap - INT TERM
+
     if [[ "${failed}" -eq 0 ]]; then
       cat "${tmp_dir}"/p_* > "${out_file}"
       local actual
       actual="$(stat -c%s "${out_file}" 2>/dev/null || echo 0)"
       rm -rf "${tmp_dir}"
       if [[ "${actual}" -eq "${size}" ]]; then
+        render_download_progress "${size}" "${size}" "${start_ts}" 1
         return 0
       fi
     else
       rm -rf "${tmp_dir}"
     fi
+    echo ""
+    warn "Multi-stream download interrupted; falling back to single-stream download..."
   fi
-  curl -fL --retry 3 --connect-timeout 15 "${hdrs[@]}" -o "${out_file}" "${url}"
+
+  # Single-stream fallback with identical live progress bar
+  rm -f "${out_file}"
+  start_ts="$(date +%s)"
+  curl -fsSL --retry 3 --connect-timeout 15 ${hdrs[@]+"${hdrs[@]}"} -o "${out_file}" "${url}" &
+  local dl_pid=$!
+  trap 'kill "${dl_pid}" 2>/dev/null || true; rm -f "${out_file}"; echo ""; exit 130' INT TERM
+
+  render_download_progress 0 "${size}" "${start_ts}" 0
+  while kill -0 "${dl_pid}" 2>/dev/null; do
+    local cur_bytes
+    cur_bytes="$(stat -c%s "${out_file}" 2>/dev/null || echo 0)"
+    render_download_progress "${cur_bytes}" "${size}" "${start_ts}" 0
+    sleep 0.25
+  done
+
+  local rc=0
+  wait "${dl_pid}" || rc=$?
+  trap - INT TERM
+  if [[ "${rc}" -eq 0 ]]; then
+    local final_bytes tot_bytes="${size}"
+    final_bytes="$(stat -c%s "${out_file}" 2>/dev/null || echo 0)"
+    if (( tot_bytes <= 0 )); then tot_bytes="${final_bytes}"; fi
+    render_download_progress "${final_bytes}" "${tot_bytes}" "${start_ts}" 1
+    return 0
+  fi
+  echo ""
+  return "${rc}"
 }
 
 extract_and_install_binary() {
@@ -164,6 +335,7 @@ extract_and_install_binary() {
   local tmp_extract
   tmp_extract="$(mktemp -d)"
   if tar -tf "${src_file}" >/dev/null 2>&1; then
+    info "Extracting all-in-one bundle (Hunnter-UI + Xray-core + GeoData + CLI)..."
     tar -xf "${src_file}" -C "${tmp_extract}"
     local extracted
     extracted="$(find "${tmp_extract}" -maxdepth 3 -type f \( -name "hunnter-ui-linux-${HUNNTER_ARCH}" -o -name 'hunnter-ui-linux-*' -o -name 'x-ui' \) | head -n 1)"
@@ -270,8 +442,9 @@ install_binary() {
     tmp_bin="$(mktemp)"
     for name in "${base}.tar.gz" "${base}.tar.xz" "${base}"; do
       local url="https://github.com/${GH_REPO}/releases/download/${GH_TAG}/${name}"
+      info "Checking release package ${name}..."
       if curl -fsSLI --connect-timeout 10 "${url}" >/dev/null 2>&1; then
-        info "Fetching ${name} (8-stream fast download)..."
+        info "Fetching ${name} (8-stream accelerated download)..."
         fast_download "${url}" "${tmp_bin}"
         downloaded="true"
         break
@@ -321,13 +494,15 @@ install_xray_and_geodata() {
 
   if [[ ! -f "${BIN_DIR}/geoip.dat" ]]; then
     info "Downloading geoip.dat (required for Iran-only IP limit & routing)..."
-    curl -fL --retry 3 -o "${BIN_DIR}/geoip.dat" \
-      "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat" || true
+    fast_download \
+      "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat" \
+      "${BIN_DIR}/geoip.dat" || true
   fi
   if [[ ! -f "${BIN_DIR}/geosite.dat" ]]; then
     info "Downloading geosite.dat..."
-    curl -fL --retry 3 -o "${BIN_DIR}/geosite.dat" \
-      "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat" || true
+    fast_download \
+      "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat" \
+      "${BIN_DIR}/geosite.dat" || true
   fi
 }
 
