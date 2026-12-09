@@ -142,7 +142,7 @@ action_install_or_update() {
   echo -e "${CYAN}--- Hunnter-UI ${mode} ---${PLAIN}"
   local repo="${GH_REPO:-hunntervpn/hunnter-ui}"
   local token="${GH_TOKEN:-}"
-  local tag="${GH_TAG:-v2.0.1}"
+  local tag="${GH_TAG:-v2.0.3}"
 
   if [[ -f "${INSTALL_DIR}/install-hunnter.sh" && -f "${INSTALL_DIR}/hunnter-ui-linux-amd64.tar.gz" ]] && confirm_prompt "Use local cached installer in ${INSTALL_DIR}?" "n"; then
     bash "${INSTALL_DIR}/install-hunnter.sh"
@@ -324,7 +324,7 @@ action_view_settings() {
 
   echo -e "${CYAN}=== Hunnter-UI Current Settings ===${PLAIN}"
   echo "${info}"
-  echo -e "Version   : ${CYAN}$("${BIN_PATH}" -v 2>/dev/null || echo '2.0.1')${PLAIN}"
+  echo -e "Version   : ${CYAN}$("${BIN_PATH}" -v 2>/dev/null || echo '2.0.3')${PLAIN}"
   echo -e "Database  : ${GREEN}${db_label}${PLAIN}"
   echo -e "Access URL: ${GREEN}${scheme}://${host}:${port}${base}${PLAIN}"
 }
@@ -862,7 +862,7 @@ action_vpn_services_status() {
 show_menu() {
   clear 2>/dev/null || true
   echo -e "${CYAN}┌──────────────────────────────────────────────┐${PLAIN}"
-  echo -e "${CYAN}│${PLAIN}  ${GREEN}Hunnter-UI Panel Management Script${PLAIN}  ${PURPLE}v2.0.1${PLAIN}  ${CYAN}│${PLAIN}"
+  echo -e "${CYAN}│${PLAIN}  ${GREEN}Hunnter-UI Panel Management Script${PLAIN}  ${PURPLE}v2.0.3${PLAIN}  ${CYAN}│${PLAIN}"
   echo -e "${CYAN}│${PLAIN}  ${GREEN}0.${PLAIN}  Exit Script                             ${CYAN}│${PLAIN}"
   echo -e "${CYAN}├──────────────────────────────────────────────┤${PLAIN}"
   echo -e "${CYAN}│${PLAIN}  ${GREEN}1.${PLAIN}  Install                                 ${CYAN}│${PLAIN}"

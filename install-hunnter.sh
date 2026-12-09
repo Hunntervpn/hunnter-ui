@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # ==============================================================================
-# Hunnter-UI v2.0.1 - Independent Ubuntu (amd64) All-in-One Installer
+# Hunnter-UI v2.0.3 - Independent Ubuntu (amd64) All-in-One Installer
 # Supports:
 #   1) Zero-arg Public GitHub One-Line Install:
 #      bash <(curl -fsSL https://raw.githubusercontent.com/Hunntervpn/hunnter-ui/main/install-hunnter.sh)
@@ -12,7 +12,7 @@ set -euo pipefail
 #      sudo bash install-hunnter.sh
 # ==============================================================================
 
-HUNNTER_VERSION="2.0.1"
+HUNNTER_VERSION="2.0.3"
 INSTALL_DIR="/usr/local/x-ui"
 BIN_DIR="${INSTALL_DIR}/bin"
 DB_DIR="/etc/x-ui"

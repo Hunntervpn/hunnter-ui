@@ -1,12 +1,13 @@
 <div align="center">
 
-# Hunnter-UI `v2.0.1`
+# Hunnter-UI `v2.0.3`
 
 ### Next-Generation Multi-Protocol VPN Control Panel — Engineered for Speed, Precision & Cyber-Glass Aesthetics
 
-[![Version](https://img.shields.io/badge/Release-v2.0.1-7c3aed?style=for-the-badge)](https://t.me/hunnter_vpn)
+[![Version](https://img.shields.io/badge/Release-v2.0.3-7c3aed?style=for-the-badge)](https://github.com/Hunntervpn/hunnter-ui/releases/tag/v2.0.3)
 [![Platform](https://img.shields.io/badge/Platform-Linux%20%26%20Windows%20(8%20Arch)-06b6d4?style=for-the-badge)](https://github.com/Hunntervpn/hunnter-ui/releases)
 [![Telegram](https://img.shields.io/badge/Telegram-@hunnter__vpn-229ED9?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/hunnter_vpn)
+[![Support](https://img.shields.io/badge/Support-@Tarsidia-0ea5e9?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/Tarsidia)
 [![License](https://img.shields.io/badge/License-GPL--3.0-84cc16?style=for-the-badge)](#license)
 
 **V2Ray (Xray-core) · OpenVPN · L2TP/IPsec · IKEv2 Outbound · Iran-Only IP Limit · Fail2ban**
@@ -17,7 +18,7 @@
 
 ## Overview
 
-**Hunnter-UI** is an independent, high-performance Linux VPN management panel built around a single lightweight Go binary and a **Cyber-Glass** web interface. It unifies **V2Ray (Xray-core)**, **OpenVPN**, **L2TP/IPsec**, and **IKEv2 XFRM outbounds** under one dashboard with strict single-device controls, Iran-aware IP enforcement, live telemetry, and full atomic backup/restore.
+**Hunnter-UI** is an independent, high-performance Linux VPN management panel built around a single lightweight Go binary and a **Cyber-Glass** web interface. It unifies **V2Ray (Xray-core)**, **OpenVPN**, **L2TP/IPsec**, and **IKEv2 XFRM outbounds** under one dashboard with strict single-device controls, live traffic accounting across all protocols, Iran-aware IP enforcement, a responsive Cyber-Glass subscription portal, and full atomic backup/restore.
 
 ---
 
@@ -25,39 +26,42 @@
 
 ### Multi-Protocol Architecture
 - **V2Ray / Xray-core Engine:** Full support for `VLESS`, `VMess`, `Trojan`, `Shadowsocks`, `WireGuard`, `Hysteria`, `TUIC`, `MTProto`, `REALITY`, `XHTTP`, routing rules, balancers, and subscription links.
-- **Managed OpenVPN Inbound:** Automatic ECDSA P-256 PKI & `tls-crypt` generation, one-click downloadable `.ovpn` client profiles, strict **1-device-per-user** atomic session locking, and direct or IKEv2 egress steering.
-- **Managed L2TP/IPsec Inbound:** strongSwan + `xl2tpd` + `pppd` (MS-CHAPv2) with strict **1-device-per-user** enforcement and policy-routed egress (direct or through an IKEv2 outbound).
+- **Managed OpenVPN Inbound:** Automatic ECDSA P-256 PKI & `tls-crypt` generation, one-click downloadable `.ovpn` profiles (in-panel and on subscription pages), strict **1-device-per-user** atomic session locking, live traffic accounting & instant `Last Online`, immediate active-session eviction on disable/depletion, and direct or IKEv2 egress steering.
+- **Managed L2TP/IPsec Inbound:** strongSwan + `xl2tpd` + `pppd` (MS-CHAPv2) with strict **1-device-per-user** enforcement, live PPP interface traffic accounting, immediate session eviction on disable/depletion, copyable connection details (`Host`, `PSK`, `Username`, `Password`), and policy-routed egress.
 - **IKEv2 Outbound (XFRM Bridge):** Native strongSwan (`swanctl`) client tunnels (`EAP-MSCHAPv2`, `PSK`, `X.509 Certificate`) exposed as interface-bound Xray outbounds — fully compatible with Routing Rules, Balancers, Ping tests, and a **Shared Certificate Manager**.
 
+### Cyber-Glass Subscription Portal
+- **Unified Multi-Protocol Subscription Page (`/sub/:subId`):** Works seamlessly for V2Ray, OpenVPN-only, L2TP-only, and mixed accounts — with mobile-optimized responsive design, live Remaining/Used/Total/Days-Left stats (Jalali Shamsi dates rendered in English digits), direct `.ovpn` profile download, L2TP/IPsec & V2Ray credentials with one-click copy, and quick links to `@hunnter_vpn`, Support `@Tarsidia`, and GitHub.
+
 ### Smart Security & Connection Control
-- **Iran-Only IP Limit (`geoip:ir`) + In-Panel Fail2ban Control:** V2Ray IP limits monitor live connections via Xray's online-stats API, count **Iranian IPs only** (foreign/VPN IPs are exempt), and enforce bans via `Fail2ban` (`3x-ipl` jail, default **5 minutes**) while keeping SSH and panel ports exempt — fully manageable both in the SSH CLI (`hunnter`) and directly inside the web panel under **`Routing → Fail2ban`** (install/uninstall, ban duration, manual ban/unban, unban all, allowlist, live & ban logs, service restart).
-- **Strict Single-Device Enforcement (OpenVPN & L2TP):** Rejects any second simultaneous device immediately at connection time without disrupting the active user session.
+- **Iran-Only IP Limit (`geoip:ir`) + In-Panel Fail2ban Control:** V2Ray IP limits monitor live connections via Xray's online-stats API, count **Iranian IPs only** (foreign/VPN IPs are exempt), and enforce bans via `Fail2ban` (`3x-ipl` jail, default **5 minutes**) while keeping SSH and panel ports exempt — fully manageable both in the SSH CLI (`hunnter`) and directly inside the web panel under **`Routing → Fail2ban`**.
+- **Strict Single-Device Enforcement & Live Eviction (OpenVPN & L2TP):** Rejects any second simultaneous device immediately at connection time and automatically disconnects active tunnels when an account expires, exhausts quota, or is disabled.
 - **Zero-Loss Backup & Restore:** Database exports and imports preserve every inbound, client, routing rule, shared IKEv2 certificate set, and OpenVPN PKI automatically.
 
 ### Cyber-Glass Interface & Live Telemetry
-- **Dual-Theme Engine:** Signature **Cyber-Glass** theme (animated lightweight neon cable flow, crystal translucent cards & modals) plus a clean **Dark** theme.
+- **Dual-Theme Engine:** Signature **Cyber-Glass** theme (animated neon cable flow aligned to the server-room backdrop, frosted dark modals & sponsor cards, crystal translucent dashboard tiles) plus a clean **Dark** theme.
 - **Real-Time Overview Dashboard:** Live CPU, RAM, SWAP, Storage gauges, throughput & TCP/UDP connection charts (`Live`, `5m`, `6h`, `12h`), live `Ping` indicator, per-protocol **Online Users** counter (`V2Ray`, `OpenVPN`, `L2TP`), and interactive world radar map.
 
 ---
 
-## Quick Install (Ubuntu `amd64`)
+## Quick Install (Ubuntu / Debian — 7 Linux Architectures)
 
 ### Option 1 — One-Line Public Install (Recommended)
-Run as `root` on Ubuntu `20.04 / 22.04 / 24.04` (downloads the **All-in-One** bundle with fast 8-stream acceleration — includes **Hunnter-UI v2.0.1 + Xray-core v26.11.9 + `geoip.dat` + `geosite.dat` + `hunnter` CLI menu** in one single file):
+Run as `root` on Ubuntu `20.04 / 22.04 / 24.04` or Debian `11 / 12` (downloads the **All-in-One** bundle with live progress bar and fast 8-stream acceleration — includes **Hunnter-UI v2.0.3 + Xray-core v26.11.9 + `geoip.dat` + `geosite.dat` + `hunnter` CLI menu** in one archive):
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/Hunntervpn/hunnter-ui/main/install-hunnter.sh)
 ```
 
 ### Option 2 — Offline / Local Install
-Upload `hunnter-ui-linux-amd64.tar.xz` (or `.tar.gz`) and `install-hunnter.sh` to the same folder on your Ubuntu server and run:
+Upload `hunnter-ui-linux-amd64.tar.gz` (or your server's matching architecture archive) and `install-hunnter.sh` to the same folder on your server and run:
 
 ```bash
 sudo bash install-hunnter.sh
 ```
 
 The installer automatically provisions:
-- **All-in-One Bundle:** `Hunnter-UI v2.0.1` + `Xray-core v26.11.9` + `geoip.dat` & `geosite.dat` + `hunnter` interactive CLI menu
+- **All-in-One Bundle:** `Hunnter-UI v2.0.3` + `Xray-core v26.11.9` + `geoip.dat` & `geosite.dat` + `hunnter` interactive CLI menu
 - **VPN Runtimes:** `strongSwan` (`swanctl` + `charon-systemd`), `OpenVPN`, `xl2tpd`, `ppp`, `iptables` (with automatic isolation of legacy `strongswan-starter` & stock `xl2tpd`)
 - **Kernel Tuning:** `net.ipv4.ip_forward=1`, `rp_filter=0`
 - **Smart Port Protection:** Automatically selects a free subscription port if `2096` is occupied
@@ -68,7 +72,7 @@ The installer automatically provisions:
 
 ## Server CLI & Interactive Menu
 
-Type `hunnter` (or `hunnter-ui`) in SSH to open the full **26-option interactive Hunnter-UI Management Menu** (Install/Update/Uninstall, Reset Credentials/Base Path/Port, Start/Stop/Restart/Logs, SSL ACME & Cloudflare DNS-01, IP Limit & Fail2ban Management, UFW Firewall, SSH Port Forwarding, PostgreSQL Management, BBR, Geo Files Update, Speedtest by Ookla, and live IKEv2/OpenVPN/L2TP status):
+Type `hunnter` (or `hunnter-ui`) in SSH to open the full **26-option interactive Hunnter-UI Management Menu**:
 
 ```bash
 hunnter                # Launch full interactive management menu (aliases: hunnter-ui, x-ui)
@@ -95,9 +99,11 @@ hunnter geo            # Update geoip.dat & geosite.dat
 
 ---
 
-## Community & Updates
+## Community & Support
 
 - **Official Telegram Channel:** [t.me/hunnter_vpn](https://t.me/hunnter_vpn)
+- **Support:** [t.me/Tarsidia](https://t.me/Tarsidia)
+- **GitHub Releases & Issues:** [github.com/Hunntervpn/hunnter-ui](https://github.com/Hunntervpn/hunnter-ui)
 
 ## License
 
