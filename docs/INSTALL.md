@@ -1,4 +1,4 @@
-# Hunnter-UI v2.0.1 — Installation Guide
+# Hunnter-UI v2.0.3 — Installation Guide
 
 ## Requirements
 - Ubuntu `20.04 / 22.04 / 24.04` or Debian `11 / 12` (`root` access)
