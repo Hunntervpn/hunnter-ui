@@ -142,7 +142,7 @@ action_install_or_update() {
   echo -e "${CYAN}--- Hunnter-UI ${mode} ---${PLAIN}"
   local repo="${GH_REPO:-Hunntervpn/hunnter-ui}"
   local token="${GH_TOKEN:-}"
-  local tag="${GH_TAG:-v2.0.5}"
+  local tag="${GH_TAG:-v2.0.6}"
 
   if [[ -f "${INSTALL_DIR}/install-hunnter.sh" && -f "${INSTALL_DIR}/hunnter-ui-linux-amd64.tar.gz" ]] && confirm_prompt "Use local cached installer in ${INSTALL_DIR}?" "n"; then
     bash "${INSTALL_DIR}/install-hunnter.sh"
@@ -335,7 +335,7 @@ action_view_settings() {
 
   echo -e "${CYAN}=== Hunnter-UI Current Settings ===${PLAIN}"
   echo "${info}"
-  echo -e "Version   : ${CYAN}$("${BIN_PATH}" -v 2>/dev/null || echo '2.0.5')${PLAIN}"
+  echo -e "Version   : ${CYAN}$("${BIN_PATH}" -v 2>/dev/null || echo '2.0.6')${PLAIN}"
   echo -e "Database  : ${GREEN}${db_label}${PLAIN}"
   echo -e "Access URL: ${GREEN}${scheme}://${host}:${port}${base}${PLAIN}"
 }
