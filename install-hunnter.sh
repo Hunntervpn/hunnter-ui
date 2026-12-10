@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # ==============================================================================
-# Hunnter-UI v2.0.3 - Independent Ubuntu (amd64) All-in-One Installer
+# Hunnter-UI v2.0.4 - Independent Ubuntu/Debian Multi-Arch All-in-One Installer
 # Supports:
 #   1) Zero-arg Public GitHub One-Line Install:
 #      bash <(curl -fsSL https://raw.githubusercontent.com/Hunntervpn/hunnter-ui/main/install-hunnter.sh)
@@ -12,7 +12,7 @@ set -euo pipefail
 #      sudo bash install-hunnter.sh
 # ==============================================================================
 
-HUNNTER_VERSION="2.0.3"
+HUNNTER_VERSION="2.0.4"
 INSTALL_DIR="/usr/local/x-ui"
 BIN_DIR="${INSTALL_DIR}/bin"
 DB_DIR="/etc/x-ui"
@@ -20,6 +20,19 @@ LOG_DIR="/var/log/x-ui"
 ENV_FILE="/etc/default/x-ui"
 SERVICE_NAME="hunnter-ui"
 SERVICE_FILE="/etc/systemd/system/${SERVICE_NAME}.service"
+
+# Support web-panel self-update status reporting (PanelService.StartUpdate)
+write_panel_update_status() {
+  local rc=$?
+  if [[ -n "${XUI_UPDATE_STATUS_FILE:-}" && -n "${XUI_UPDATE_RUN_ID:-}" ]]; then
+    local st="failed"
+    [[ "${rc}" -eq 0 ]] && st="success"
+    mkdir -p "$(dirname "${XUI_UPDATE_STATUS_FILE}")" 2>/dev/null || true
+    printf '{"runId":"%s","state":"%s","exitCode":%d,"finishedAt":%d}\n' \
+      "${XUI_UPDATE_RUN_ID}" "${st}" "${rc}" "$(date +%s)" > "${XUI_UPDATE_STATUS_FILE}" 2>/dev/null || true
+  fi
+}
+trap write_panel_update_status EXIT
 
 HUNNTER_BIN_URL="${HUNNTER_BIN_URL:-}"
 HUNNTER_MENU_URL="${HUNNTER_MENU_URL:-}"
@@ -95,7 +108,8 @@ install_dependencies() {
 
   # Ensure strongSwan charon-systemd loads /etc/swanctl/conf.d/*.conf cleanly.
   mkdir -p /etc/swanctl/conf.d /etc/swanctl/x509 /etc/swanctl/private /etc/swanctl/x509ca \
-           /etc/strongswan.d/charon /etc/ppp/ip-pre-up.d /etc/ppp/ip-down.d
+           /etc/strongswan.d /etc/ppp/ip-pre-up.d /etc/ppp/ip-down.d
+  rm -f /etc/strongswan.d/charon/hunnter-ikev2.conf 2>/dev/null || true
   if [[ -f /etc/swanctl/swanctl.conf ]]; then
     if ! grep -qE '^\s*include\s+conf\.d/\*\.conf' /etc/swanctl/swanctl.conf; then
       printf '\ninclude conf.d/*.conf\n' >> /etc/swanctl/swanctl.conf
@@ -519,8 +533,12 @@ GH_TAG=${GH_TAG}
 EOF
     chmod 600 "${ENV_FILE}"
   else
-    grep -q '^GH_REPO=' "${ENV_FILE}" || printf 'GH_REPO=%s\n' "${GH_REPO:-hunntervpn/hunnter-ui}" >> "${ENV_FILE}"
-    grep -q '^GH_TAG=' "${ENV_FILE}" || printf 'GH_TAG=%s\n' "${GH_TAG}" >> "${ENV_FILE}"
+    grep -q '^GH_REPO=' "${ENV_FILE}" || printf 'GH_REPO=%s\n' "${GH_REPO:-Hunntervpn/hunnter-ui}" >> "${ENV_FILE}"
+    if grep -q '^GH_TAG=' "${ENV_FILE}"; then
+      sed -i "s|^GH_TAG=.*|GH_TAG=${GH_TAG}|" "${ENV_FILE}"
+    else
+      printf 'GH_TAG=%s\n' "${GH_TAG}" >> "${ENV_FILE}"
+    fi
   fi
 
   cat > "${SERVICE_FILE}" <<EOF
