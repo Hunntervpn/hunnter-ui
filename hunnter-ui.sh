@@ -140,12 +140,33 @@ set_env_kv() {
 action_install_or_update() {
   local mode="${1:-update}"
   echo -e "${CYAN}--- Hunnter-UI ${mode} ---${PLAIN}"
-  local repo="${GH_REPO:-hunntervpn/hunnter-ui}"
+  local repo="${GH_REPO:-Hunntervpn/hunnter-ui}"
   local token="${GH_TOKEN:-}"
-  local tag="${GH_TAG:-v2.0.3}"
+  local tag="${GH_TAG:-v2.0.4}"
 
   if [[ -f "${INSTALL_DIR}/install-hunnter.sh" && -f "${INSTALL_DIR}/hunnter-ui-linux-amd64.tar.gz" ]] && confirm_prompt "Use local cached installer in ${INSTALL_DIR}?" "n"; then
     bash "${INSTALL_DIR}/install-hunnter.sh"
+    return
+  fi
+
+  if [[ -n "${token}" ]]; then
+    if confirm_prompt "Use saved GitHub Token from ${ENV_FILE} for ${repo} (${tag})?" "y"; then
+      GH_TOKEN="${token}" GH_REPO="${repo}" GH_TAG="${tag}" \
+        bash <(curl -fsSL \
+          -H "Authorization: Bearer ${token}" \
+          -H "Accept: application/vnd.github.raw+json" \
+          "https://api.github.com/repos/${repo}/contents/install-hunnter.sh")
+      return
+    fi
+  fi
+
+  if confirm_prompt "Auto-update to the latest official Hunnter-UI release from GitHub (${repo})?" "y"; then
+    local latest_tag=""
+    latest_tag="$(curl -fsSL --max-time 8 "https://api.github.com/repos/${repo}/releases/latest" 2>/dev/null | sed -n 's/.*"tag_name":[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1 || true)"
+    [[ -n "${latest_tag}" ]] && tag="${latest_tag}"
+    echo -e "${GREEN}[Hunnter-UI]${PLAIN} Updating to ${CYAN}${tag}${PLAIN}..."
+    GH_REPO="${repo}" GH_TAG="${tag}" \
+      bash <(curl -fsSL "https://raw.githubusercontent.com/${repo}/main/install-hunnter.sh")
     return
   fi
 
@@ -153,19 +174,9 @@ action_install_or_update() {
   [[ -n "${in_repo}" ]] && repo="${in_repo}"
   read -rp "Release Tag [${tag}]: " in_tag
   [[ -n "${in_tag}" ]] && tag="${in_tag}"
-  if [[ -z "${token}" ]]; then
-    read -rsp "GitHub Token (leave blank if public repo): " in_token
-    echo ""
-    [[ -n "${in_token}" ]] && token="${in_token}"
-  else
-    if confirm_prompt "Use saved GitHub Token from ${ENV_FILE}?" "y"; then
-      :
-    else
-      read -rsp "New GitHub Token (leave blank if public repo): " in_token
-      echo ""
-      token="${in_token}"
-    fi
-  fi
+  read -rsp "GitHub Token (leave blank if public repo): " in_token
+  echo ""
+  token="${in_token}"
 
   if [[ -n "${token}" ]]; then
     GH_TOKEN="${token}" GH_REPO="${repo}" GH_TAG="${tag}" \
@@ -174,7 +185,7 @@ action_install_or_update() {
         -H "Accept: application/vnd.github.raw+json" \
         "https://api.github.com/repos/${repo}/contents/install-hunnter.sh")
   else
-    HUNNTER_BIN_URL="https://github.com/${repo}/releases/download/${tag}/hunnter-ui-linux-amd64.tar.gz" \
+    GH_REPO="${repo}" GH_TAG="${tag}" \
       bash <(curl -fsSL "https://raw.githubusercontent.com/${repo}/main/install-hunnter.sh")
   fi
 }
@@ -324,7 +335,7 @@ action_view_settings() {
 
   echo -e "${CYAN}=== Hunnter-UI Current Settings ===${PLAIN}"
   echo "${info}"
-  echo -e "Version   : ${CYAN}$("${BIN_PATH}" -v 2>/dev/null || echo '2.0.3')${PLAIN}"
+  echo -e "Version   : ${CYAN}$("${BIN_PATH}" -v 2>/dev/null || echo '2.0.4')${PLAIN}"
   echo -e "Database  : ${GREEN}${db_label}${PLAIN}"
   echo -e "Access URL: ${GREEN}${scheme}://${host}:${port}${base}${PLAIN}"
 }
