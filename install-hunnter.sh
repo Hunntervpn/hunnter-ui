@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # ==============================================================================
-# Hunnter-UI v2.0.6 - Independent Ubuntu/Debian Multi-Arch All-in-One Installer
+# Hunnter-UI v2.0.7 - Independent Ubuntu/Debian Multi-Arch All-in-One Installer
 # Supports:
 #   1) Zero-arg Public GitHub One-Line Install:
 #      bash <(curl -fsSL https://raw.githubusercontent.com/Hunntervpn/hunnter-ui/main/install-hunnter.sh)
@@ -12,7 +12,7 @@ set -euo pipefail
 #      sudo bash install-hunnter.sh
 # ==============================================================================
 
-HUNNTER_VERSION="2.0.6"
+HUNNTER_VERSION="2.0.7"
 INSTALL_DIR="/usr/local/x-ui"
 BIN_DIR="${INSTALL_DIR}/bin"
 DB_DIR="/etc/x-ui"
@@ -376,7 +376,7 @@ extract_and_install_binary() {
       install -m 0644 "${bgeosite}" "${BIN_DIR}/geosite.dat"
     fi
     if [[ -n "${bmenu}" ]]; then
-      install -m 0755 "${bmenu}" /usr/local/bin/hunnter-ui
+      install -m 0755 "${bmenu}" /usr/local/bin/hunnter
       BUNDLE_MENU_INSTALLED="true"
     fi
   else
@@ -521,7 +521,7 @@ install_xray_and_geodata() {
 }
 
 write_env_and_service() {
-  info "Writing systemd unit (${SERVICE_FILE}) and CLI helper (/usr/local/bin/hunnter-ui)..."
+  info "Writing systemd unit (${SERVICE_FILE}) and CLI command (/usr/local/bin/hunnter)..."
   if [[ ! -f "${ENV_FILE}" ]]; then
     cat > "${ENV_FILE}" <<EOF
 XUI_DB_FOLDER=${DB_DIR}
@@ -563,10 +563,10 @@ LimitNOFILE=1048576
 
 [Install]
 WantedBy=multi-user.target
-Alias=x-ui.service
 EOF
+  rm -f /etc/systemd/system/x-ui.service
 
-  # Install full interactive Hunnter-UI management menu (/usr/local/bin/hunnter-ui & x-ui)
+  # Install full interactive Hunnter-UI management menu (/usr/local/bin/hunnter ONLY — no x-ui CLI alias)
   local script_dir="" menu_installed="${BUNDLE_MENU_INSTALLED}"
   if [[ -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
     script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -574,10 +574,10 @@ EOF
   if [[ "${menu_installed}" == "true" ]]; then
     ok "Installed bundled interactive CLI menu (/usr/local/bin/hunnter)."
   elif [[ -n "${script_dir}" && -f "${script_dir}/hunnter-ui.sh" ]]; then
-    install -m 0755 "${script_dir}/hunnter-ui.sh" /usr/local/bin/hunnter-ui
+    install -m 0755 "${script_dir}/hunnter-ui.sh" /usr/local/bin/hunnter
     menu_installed="true"
   elif [[ -f "./hunnter-ui.sh" ]]; then
-    install -m 0755 "./hunnter-ui.sh" /usr/local/bin/hunnter-ui
+    install -m 0755 "./hunnter-ui.sh" /usr/local/bin/hunnter
     menu_installed="true"
   elif [[ -n "${GH_REPO}" && -n "${GH_TOKEN}" ]]; then
     local tmp_menu
@@ -587,7 +587,7 @@ EOF
       -H "Accept: application/vnd.github.raw+json" \
       -o "${tmp_menu}" \
       "https://api.github.com/repos/${GH_REPO}/contents/hunnter-ui.sh"; then
-      install -m 0755 "${tmp_menu}" /usr/local/bin/hunnter-ui
+      install -m 0755 "${tmp_menu}" /usr/local/bin/hunnter
       menu_installed="true"
     fi
     rm -f "${tmp_menu}"
@@ -595,7 +595,7 @@ EOF
     local tmp_menu
     tmp_menu="$(mktemp)"
     if curl -fsSL -o "${tmp_menu}" "${HUNNTER_MENU_URL}"; then
-      install -m 0755 "${tmp_menu}" /usr/local/bin/hunnter-ui
+      install -m 0755 "${tmp_menu}" /usr/local/bin/hunnter
       menu_installed="true"
     fi
     rm -f "${tmp_menu}"
@@ -603,14 +603,14 @@ EOF
     local tmp_menu
     tmp_menu="$(mktemp)"
     if curl -fsSL -o "${tmp_menu}" "https://raw.githubusercontent.com/${GH_REPO}/main/hunnter-ui.sh"; then
-      install -m 0755 "${tmp_menu}" /usr/local/bin/hunnter-ui
+      install -m 0755 "${tmp_menu}" /usr/local/bin/hunnter
       menu_installed="true"
     fi
     rm -f "${tmp_menu}"
   fi
 
   if [[ "${menu_installed}" != "true" ]]; then
-    cat > /usr/local/bin/hunnter-ui <<'EOF'
+    cat > /usr/local/bin/hunnter <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 case "${1:-status}" in
@@ -631,16 +631,15 @@ case "${1:-status}" in
     fi
     ;;
   *)
-    echo "Usage: hunnter-ui {start|stop|restart|status|logs|info|version|fail2ban|bans|unban [ip]}"
+    echo "Usage: hunnter {start|stop|restart|status|logs|info|version|fail2ban|bans|unban [ip]}"
     exit 1
     ;;
 esac
 EOF
-    chmod 0755 /usr/local/bin/hunnter-ui
+    chmod 0755 /usr/local/bin/hunnter
   fi
-  ln -sf /usr/local/bin/hunnter-ui /usr/local/bin/hunnter
-  ln -sf /usr/local/bin/hunnter-ui /usr/local/bin/hunter
-  ln -sf /usr/local/bin/hunnter-ui /usr/local/bin/x-ui
+  # Remove any legacy x-ui / hunter / hunnter-ui CLI symlinks so ONLY 'hunnter' launches the menu.
+  rm -f /usr/local/bin/x-ui /usr/bin/x-ui /usr/local/bin/hunter /usr/local/bin/hunnter-ui
 
   systemctl daemon-reload
   systemctl enable "${SERVICE_NAME}" >/dev/null 2>&1
@@ -799,7 +798,7 @@ print_summary() {
     echo -e "  Credentials     : ${YELLOW}(kept from existing database)${NC}"
   fi
   echo -e "--------------------------------------------------------------"
-  echo -e "  Management Menu : Type ${GREEN}hunnter${NC} or ${GREEN}hunnter-ui${NC} to open the menu"
+  echo -e "  Management Menu : Type ${GREEN}hunnter${NC} to open the menu"
   echo -e "  Quick Commands  : ${CYAN}hunnter {status|restart|logs|info|fail2ban|vpn}${NC}"
   echo -e "  Fail2ban (Opt)  : Enable anytime in Web Panel (Routing -> Fail2ban)"
   echo -e "                    or via CLI menu (${GREEN}hunnter${NC} -> Option 19)"
