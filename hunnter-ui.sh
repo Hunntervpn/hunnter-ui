@@ -4,7 +4,7 @@ set -uo pipefail
 # ==============================================================================
 # Hunnter-UI Panel Management Script (Ubuntu / Debian)
 # Interactive SSH menu + non-interactive CLI subcommands.
-# Invoked as: hunnter-ui  (or x-ui)
+# Invoked as: hunnter
 # ==============================================================================
 
 INSTALL_DIR="/usr/local/x-ui"
@@ -34,7 +34,7 @@ fi
 
 require_root() {
   if [[ "${EUID}" -ne 0 ]]; then
-    echo -e "${RED}[ERROR]${PLAIN} Please run as root (sudo hunnter-ui)."
+    echo -e "${RED}[ERROR]${PLAIN} Please run as root (sudo hunnter)."
     exit 1
   fi
 }
@@ -142,7 +142,7 @@ action_install_or_update() {
   echo -e "${CYAN}--- Hunnter-UI ${mode} ---${PLAIN}"
   local repo="${GH_REPO:-Hunntervpn/hunnter-ui}"
   local token="${GH_TOKEN:-}"
-  local tag="${GH_TAG:-v2.0.6}"
+  local tag="${GH_TAG:-v2.0.7}"
 
   if [[ -f "${INSTALL_DIR}/install-hunnter.sh" && -f "${INSTALL_DIR}/hunnter-ui-linux-amd64.tar.gz" ]] && confirm_prompt "Use local cached installer in ${INSTALL_DIR}?" "n"; then
     bash "${INSTALL_DIR}/install-hunnter.sh"
@@ -335,7 +335,7 @@ action_view_settings() {
 
   echo -e "${CYAN}=== Hunnter-UI Current Settings ===${PLAIN}"
   echo "${info}"
-  echo -e "Version   : ${CYAN}$("${BIN_PATH}" -v 2>/dev/null || echo '2.0.6')${PLAIN}"
+  echo -e "Version   : ${CYAN}$("${BIN_PATH}" -v 2>/dev/null || echo '2.0.7')${PLAIN}"
   echo -e "Database  : ${GREEN}${db_label}${PLAIN}"
   echo -e "Access URL: ${GREEN}${scheme}://${host}:${port}${base}${PLAIN}"
 }
@@ -873,7 +873,7 @@ action_vpn_services_status() {
 show_menu() {
   clear 2>/dev/null || true
   echo -e "${CYAN}┌──────────────────────────────────────────────┐${PLAIN}"
-  echo -e "${CYAN}│${PLAIN}  ${GREEN}Hunnter-UI Panel Management Script${PLAIN}  ${PURPLE}v2.0.3${PLAIN}  ${CYAN}│${PLAIN}"
+  echo -e "${CYAN}│${PLAIN}  ${GREEN}Hunnter-UI Panel Management Script${PLAIN}  ${PURPLE}v2.0.7${PLAIN}  ${CYAN}│${PLAIN}"
   echo -e "${CYAN}│${PLAIN}  ${GREEN}0.${PLAIN}  Exit Script                             ${CYAN}│${PLAIN}"
   echo -e "${CYAN}├──────────────────────────────────────────────┤${PLAIN}"
   echo -e "${CYAN}│${PLAIN}  ${GREEN}1.${PLAIN}  Install                                 ${CYAN}│${PLAIN}"
@@ -986,8 +986,8 @@ case "$1" in
   vpn)      action_vpn_services_status ;;
   update)   action_install_or_update "update" ;;
   *)
-    echo "Usage: hunnter-ui [start|stop|restart|reload|status|logs|info|version|fail2ban|bans|unban [ip]|bbr|geo|vpn|update]"
-    echo "Run 'hunnter-ui' with no arguments for the interactive management menu."
+    echo "Usage: hunnter [start|stop|restart|reload|status|logs|info|version|fail2ban|bans|unban [ip]|bbr|geo|vpn|update]"
+    echo "Run 'hunnter' with no arguments for the interactive management menu."
     exit 1
     ;;
 esac
