@@ -12,7 +12,7 @@ set -euo pipefail
 #      sudo bash install-hunnter.sh
 # ==============================================================================
 
-HUNNTER_VERSION="2.0.8"
+HUNNTER_VERSION="3.0.1"
 INSTALL_DIR="/usr/local/x-ui"
 BIN_DIR="${INSTALL_DIR}/bin"
 DB_DIR="/etc/x-ui"
