@@ -1,4 +1,4 @@
-# Hunnter-UI v3.0.1
+# Hunnter-UI v3.0.2
 
 **Multi-Protocol VPN Control Panel** with Cyber-Glass UI, Smart Security, Graphical Fail2ban, Offline GeoIP Flags & HWID Device Management.  
 **پنل مدیریت چندپروتکلی VPN** با رابط کاربری شیشه‌ای (Cyber-Glass)، امنیت هوشمند، داشبورد گرافیکی Fail2ban، پرچم‌های GeoIP آفلاین و مدیریت دستگاه‌های HWID.
