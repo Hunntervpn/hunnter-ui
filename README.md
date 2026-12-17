@@ -1,10 +1,10 @@
 <div align="center">
 
-# Hunnter-UI `v2.0.8`
+# Hunnter-UI `v3.0.1`
 
 ### Next-Generation Multi-Protocol VPN Control Panel — Engineered for Speed, Precision & Cyber-Glass Aesthetics
 
-[![Version](https://img.shields.io/badge/Release-v2.0.8-7c3aed?style=for-the-badge)](https://github.com/Hunntervpn/hunnter-ui/releases/tag/v2.0.8)
+[![Version](https://img.shields.io/badge/Release-v3.0.1-7c3aed?style=for-the-badge)](https://github.com/Hunntervpn/hunnter-ui/releases/tag/v3.0.1)
 [![Platform](https://img.shields.io/badge/Platform-Linux%20%26%20Windows%20(8%20Arch)-06b6d4?style=for-the-badge)](https://github.com/Hunntervpn/hunnter-ui/releases)
 [![Telegram](https://img.shields.io/badge/Telegram-@hunnter__vpn-229ED9?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/hunnter_vpn)
 [![Support](https://img.shields.io/badge/Support-@Tarsidia-0ea5e9?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/Tarsidia)
@@ -47,7 +47,7 @@
 ## Quick Install (Ubuntu / Debian — 7 Linux Architectures)
 
 ### Option 1 — One-Line Public Install (Recommended)
-Run as `root` on Ubuntu `20.04 / 22.04 / 24.04` or Debian `11 / 12` (downloads the **All-in-One** bundle with live progress bar and fast 8-stream acceleration — includes **Hunnter-UI v2.0.8 + Xray-core v26.11.9 + `geoip.dat` + `geosite.dat` + `hunnter` CLI menu** in one archive):
+Run as `root` on Ubuntu `20.04 / 22.04 / 24.04` or Debian `11 / 12` (downloads the **All-in-One** bundle with live progress bar and fast 8-stream acceleration — includes **Hunnter-UI v3.0.1 + Xray-core v26.11.9 + `geoip.dat` + `geosite.dat` + `hunnter` CLI menu** in one archive):
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/Hunntervpn/hunnter-ui/main/install-hunnter.sh)
@@ -61,7 +61,7 @@ sudo bash install-hunnter.sh
 ```
 
 The installer automatically provisions:
-- **All-in-One Bundle:** `Hunnter-UI v2.0.8` + `Xray-core v26.11.9` + `geoip.dat` & `geosite.dat` + `hunnter` interactive CLI menu
+- **All-in-One Bundle:** `Hunnter-UI v3.0.1` + `Xray-core v26.11.9` + `geoip.dat` & `geosite.dat` + `hunnter` interactive CLI menu
 - **VPN Runtimes:** `strongSwan` (`swanctl` + `charon-systemd`), `OpenVPN`, `xl2tpd`, `ppp`, `iptables` (with automatic isolation of legacy `strongswan-starter` & stock `xl2tpd`)
 - **Kernel Tuning:** `net.ipv4.ip_forward=1`, `rp_filter=0`
 - **Smart Port Protection:** Automatically selects a free subscription port if `2096` is occupied
