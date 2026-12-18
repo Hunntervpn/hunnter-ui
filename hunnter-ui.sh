@@ -142,7 +142,7 @@ action_install_or_update() {
   echo -e "${CYAN}--- Hunnter-UI ${mode} ---${PLAIN}"
   local repo="${GH_REPO:-Hunntervpn/hunnter-ui}"
   local token="${GH_TOKEN:-}"
-  local tag="${GH_TAG:-v3.0.4}"
+  local tag="${GH_TAG:-v3.0.5}"
 
   if [[ -f "${INSTALL_DIR}/install-hunnter.sh" && -f "${INSTALL_DIR}/hunnter-ui-linux-amd64.tar.gz" ]] && confirm_prompt "Use local cached installer in ${INSTALL_DIR}?" "n"; then
     bash "${INSTALL_DIR}/install-hunnter.sh"
