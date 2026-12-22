@@ -1,11 +1,11 @@
 <div align="center">
 
-# Hunnter-UI `v3.0.5`
+# Hunnter-UI `v3.0.6`
 
 **Modern Multi-Protocol VPN Control Panel — Cyber-Glass UI, Smart Security & Multi-Node Ready**  
 **پنل حرفه‌ای مدیریت چندپروتکلی VPN با رابط کاربری Cyber-Glass، امنیت هوشمند و کنترل پهنای باند**
 
-[![Release](https://img.shields.io/badge/Release-v3.0.5-22d3ee?style=for-the-badge&logo=github)](https://github.com/Hunntervpn/hunnter-ui/releases/tag/v3.0.5)
+[![Release](https://img.shields.io/badge/Release-v3.0.6-22d3ee?style=for-the-badge&logo=github)](https://github.com/Hunntervpn/hunnter-ui/releases/tag/v3.0.6)
 [![Xray-core](https://img.shields.io/badge/Xray--core-v26.11.9-a855f7?style=for-the-badge)](https://github.com/XTLS/Xray-core)
 [![Telegram](https://img.shields.io/badge/Telegram-@hunnter__vpn-26A5E4?style=for-the-badge&logo=telegram)](https://t.me/hunnter_vpn)
 
