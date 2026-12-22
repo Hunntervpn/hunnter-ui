@@ -1,62 +1,97 @@
-# Hunnter-UI v3.0.5
+<div align="center">
 
-**Multi-Protocol VPN Control Panel** with Cyber-Glass UI, Smart Security, Graphical Fail2ban, Offline GeoIP Flags & HWID Device Management.  
-**پنل مدیریت چندپروتکلی VPN** با رابط کاربری شیشه‌ای (Cyber-Glass)، امنیت هوشمند، داشبورد گرافیکی Fail2ban، پرچم‌های GeoIP آفلاین و مدیریت دستگاه‌های HWID.
+# Hunnter-UI `v3.0.5`
 
-> Source code is kept private in a dedicated repository; this public repository publishes verified multi-architecture release binaries and installation packages only.  
-> سورس‌کد در مخزن خصوصی نگهداری می‌شود و در این مخزن عمومی صرفاً باینری‌های نهایی و پکیج‌های نصبی (قابل استفاده حتی به‌صورت آفلاین) منتشر می‌شوند.
+**Modern Multi-Protocol VPN Control Panel — Cyber-Glass UI, Smart Security & Multi-Node Ready**  
+**پنل حرفه‌ای مدیریت چندپروتکلی VPN با رابط کاربری Cyber-Glass، امنیت هوشمند و کنترل پهنای باند**
 
----
+[![Release](https://img.shields.io/badge/Release-v3.0.5-22d3ee?style=for-the-badge&logo=github)](https://github.com/Hunntervpn/hunnter-ui/releases/tag/v3.0.5)
+[![Xray-core](https://img.shields.io/badge/Xray--core-v26.11.9-a855f7?style=for-the-badge)](https://github.com/XTLS/Xray-core)
+[![Telegram](https://img.shields.io/badge/Telegram-@hunnter__vpn-26A5E4?style=for-the-badge&logo=telegram)](https://t.me/hunnter_vpn)
 
-## English — Overview & Key Capabilities
-
-### Cyber-Glass UI & Per-Tab Routing Controls
-- Modern dark Cyber-Glass dashboard with smooth glassmorphism cards and live telemetry.
-- Dedicated glass **Save** controls placed directly inside **Basic Routing**, **Routing Rules**, and **Route Tester** (no cluttered top bar).
-
-### Smart Security & Graphical Fail2ban (v3.0.1)
-- **Live Service Monitor**: Real-time RUNNING / STOPPED status, exact live **Uptime**, and direct **Install & Configure**, **Restart**, **Stop**, and **Uninstall** buttons.
-- **Threat Activity & Ban Controls**: Live Threat Activity sparkline, Ban Duration gauge (5 min to 24 hours), manual IP Ban/Unban, interactive Allowlist chips, and **Unban Everyone**.
-- **Global All-Country IP Limit & Offline SVG GeoIP Flags**: Enforces IP limits across all countries using local geoip.dat with crisp offline **SVG country flags** and UTC-accurate live countdown progress bars.
-- **Silent 600ms Live Event Logs**: Deduplicated single-row-per-IP status updates (Active Ban / Completed), instant filtering, **Export Logs CSV**, and **Clear Screen**.
-
-### HWID Device Management
-- **Dedicated HWID Devices & Hardware Bans Card**: Displays registered iOS & Android devices (Device Model, OS version, Client App such as Happ / Hiddify, Sub ID).
-- **Zero Device Collision**: Each device is identified by a unique SHA-256 hardware fingerprint — blocking one iPhone 16 never affects another iPhone 16.
-
-### Multi-Protocol VPN Core
-- **Xray-core (26.11.9)**: VLESS, VMess, Trojan, Shadowsocks, Reality, WireGuard.
-- **Native VPN Protocols**: Single-user **OpenVPN**, **L2TP/IPsec**, and **IKEv2**.
-
-### Quick Offline / SFTP Installation
-1. Download the archive for your architecture from [Releases](https://github.com/Hunntervpn/hunnter-ui/releases) (e.g. hunnter-ui-linux-amd64.tar.gz).
-2. Upload to your server via SFTP and extract into /usr/local/x-ui/ (Xray-core and geoip.dat / geosite.dat are bundled inside).
+</div>
 
 ---
 
-## فارسی — معرفی و قابلیت‌های کلیدی (نسخه v3.0.1)
+## Quick Install & Upgrade (One-Click)
 
-### رابط کاربری شیشه‌ای (Cyber-Glass UI)
-- طراحی مدرن و شیشه‌ای با نمایش زنده و بدون پرش اطلاعات.
-- حذف نوار بزرگ Save در بخش Routing و قرار دادن دکمه‌های شیشه‌ای **Save** به‌صورت مجزا در **Basic Routing**، **Routing Rules** و **Route Tester**.
+Run this command as `root` on **Ubuntu / Debian** (auto-detects architecture `amd64`, `arm64`, `armv7`, `386`, etc.):
 
-### امنیت هوشمند و داشبورد گرافیکی Fail2ban
-- **مانیتورینگ زنده‌ی سرویس:** نمایش وضعیت RUNNING همراه با **آپتایم دقیق لحظه‌ای** و دکمه‌های مستقیم **Install & Configure**، **Restart**، **Stop** و **Uninstall**.
-- **نمودار Threat Activity و کنترل مدت بن:** نمودار فعالیت تهدیدها، عقربه‌ی گرافیکی مدت بن (۵ دقیقه تا ۲۴ ساعت)، بن/آنبن دستی IP، لیست استثنا (Allowlist) و دکمه‌ی **Unban Everyone**.
-- **محدودیت IP سراسری + پرچم‌های SVG آفلاین:** مسدودسازی IPهای مازاد از **همه‌ی کشورها** با دیتابیس محلی geoip.dat، نمایش پرچم رنگی آفلاین و شمارش معکوس دقیق.
-- **به‌روزرسانی زنده و بی‌صدا (۶۰۰ میلی‌ثانیه):** آپدیت خودکار پس‌زمینه بدون دکمه‌ی Refresh، نمایش هر IP در یک ردیف یکتا (Active Ban / Completed) همراه با **Export Logs CSV** و **Clear Screen**.
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/Hunntervpn/hunnter-ui/main/install-hunnter.sh)
+```
 
-### مدیریت دستگاه‌های HWID
-- **کارت اختصاصی HWID Devices & Hardware Bans:** نمایش دقیق مدل گوشی، سیستم‌عامل و اپ کلاینت (Happ، Hiddify و...) برای iOS و اندروید با دکمه‌ی مستقیم **Block / Unblock**.
-- **تفکیک دقیق دستگاه‌های هم‌مدل:** هر گوشی با هش سخت‌افزاری منحصربه‌فرد شناسایی می‌شود و مسدود کردن یک گوشی، هیچ اثری روی گوشی هم‌مدل دیگر ندارد.
+After installation, manage the panel anytime from the terminal with:
 
-### هسته‌ی چندپروتکلی
-- پشتیبانی کامل از **Xray-core (26.11.9)**، **OpenVPN تک‌کاربره**، **L2TP/IPsec** و **IKEv2**.
+```bash
+hunnter
+```
 
-### نصب آفلاین (از طریق SFTP)
-1. پکیج متناسب با معماری سرور خود را از صفحه‌ی [Releases](https://github.com/Hunntervpn/hunnter-ui/releases) دانلود کنید (مثلاً hunnter-ui-linux-amd64.tar.gz).
-2. فایل را با SFTP به سرور منتقل کرده و در مسیر /usr/local/x-ui/ استخراج کنید (تمام پیش‌نیازهای Xray و GeoIP/GeoSite داخل بسته موجود است).
+> **Note:** Source code is maintained in a private repository; this public repository publishes verified multi-architecture release binaries and installation scripts.
 
 ---
 
-**Telegram Channel / کانال تلگرام:** [t.me/hunnter_vpn](https://t.me/hunnter_vpn)
+## نصب و آپدیت سریع (تک‌دستوری)
+
+دستور زیر را با دسترسی `root` روی سرور **Ubuntu / Debian** اجرا کنید (معماری سرور به‌صورت خودکار تشخیص داده می‌شود):
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/Hunntervpn/hunnter-ui/main/install-hunnter.sh)
+```
+
+پس از نصب، هر زمان خواستید منوی مدیریت پنل را باز کنید کافیست بزنید:
+
+```bash
+hunnter
+```
+
+---
+
+## Key Features (`v3.0.5`)
+
+- **Multi-Protocol Core**: Full **Xray-core (v26.11.9)** support (`VLESS`, `VMess`, `Trojan`, `Shadowsocks`, `Reality`, `WireGuard`) alongside native single-user **OpenVPN**, **L2TP/IPsec**, and **IKEv2**.
+- **Per-Client Bandwidth Limits**: Independent download/upload speed caps (Mbps) for **V2Ray/Xray**, **OpenVPN**, and **L2TP** directly inside the client creation/edit modal.
+- **Direct + Tunnel VPN Modes**: Deliver both direct and tunneled configs (`Both`, `Direct`, or `Tunnel`) for OpenVPN (TCP/UDP) and L2TP directly on the client subscription page.
+- **Modern Subscription Portal**: Live **Online / Offline** indicator, customizable **Support** & **Channel URL**, and official App Store / Google Play client cards (**Happ**, **Hiddify**, **V2Box**, **Sing-box**, **V2RayNG**, **Npv Tunnel**) with smart deep-link import.
+- **Smart Security & Graphical Fail2ban**: Live Threat Activity chart, one-click IP Ban/Unban, Allowlist chips, global all-country IP limit with offline SVG GeoIP flags, and real-time event logs.
+- **HWID Device Management**: Unique SHA-256 hardware fingerprint tracking and per-device blocking without colliding with identical phone models.
+- **Cyber-Glass Ultra-Dark UI**: Clean glassmorphism design, high-contrast controls, and per-tab routing save buttons.
+
+---
+
+## قابلیت‌های کلیدی نسخه `v3.0.5`
+
+- **هسته چندپروتکلی:** پشتیبانی کامل از **Xray-core (v26.11.9)** و پروتکل‌های بومی **OpenVPN**، **L2TP/IPsec** و **IKEv2**.
+- **محدودیت پهنای باند (سقف سرعت) برای هر کاربر:** تعیین مستقل سقف سرعت دانلود/آپلود (بر حسب Mbps) برای **V2Ray**، **OpenVPN** و **L2TP** مستقیماً در فرم افزودن/ویرایش کلاینت.
+- **ارائه هم‌زمان کانفیگ مستقیم و تانل‌شده:** پشتیبانی از حالت‌های `Direct`، `Tunnel` و `Both` برای OpenVPN (TCP/UDP) و L2TP در صفحه اشتراک کاربر.
+- **صفحه اشتراک (Subscription) مدرن:** نمایش زنده وضعیت **آنلاین / آفلاین** کاربر، امکان تنظیم لینک **پشتیبانی** و **کانال** اختصاصی، و کارت اپلیکیشن‌ها (**Happ**، **Hiddify**، **V2Box**، **Sing-box**، **V2RayNG**، **Npv Tunnel**) با آیکون رسمی و لینک هوشمند ورود مستقیم به اپ.
+- **امنیت هوشمند و داشبورد گرافیکی Fail2ban:** مانیتورینگ زنده، محدودیت IP سراسری با پرچم‌های SVG آفلاین، بن/آنبن دستی و لاگ زنده.
+- **مدیریت دستگاه‌های HWID:** شناسایی یکتا با اثر انگشت سخت‌افزاری و مسدودسازی دقیق هر دستگاه بدون تداخل با گوشی‌های هم‌مدل.
+
+---
+
+## CLI Management Commands
+
+| Command | Description |
+| --- | --- |
+| `hunnter` | Open interactive management menu |
+| `hunnter status` / `restart` | Check service status or restart panel |
+| `hunnter info` / `version` | Show panel URL, database & version |
+| `hunnter update` | Update to the latest release |
+| `hunnter fail2ban` / `bans` | Manage Fail2ban & view banned IPs |
+| `hunnter logs` | View live panel logs |
+
+---
+
+## Offline / Manual Installation
+
+1. Download the archive for your architecture from [Releases](https://github.com/Hunntervpn/hunnter-ui/releases) (e.g., `hunnter-ui-linux-amd64.tar.gz`).
+2. Extract it into `/usr/local/x-ui/` (Xray-core and `geoip.dat` / `geosite.dat` are bundled inside).
+
+---
+
+<div align="center">
+
+**Telegram Channel / کانال تلگرام:** [@hunnter_vpn](https://t.me/hunnter_vpn) · **Releases:** [All Versions](https://github.com/Hunntervpn/hunnter-ui/releases)
+
+</div>
