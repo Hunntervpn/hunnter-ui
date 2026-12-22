@@ -335,7 +335,7 @@ action_view_settings() {
 
   echo -e "${CYAN}=== Hunnter-UI Current Settings ===${PLAIN}"
   echo "${info}"
-  echo -e "Version   : ${CYAN}$("${BIN_PATH}" -v 2>/dev/null || echo '2.0.8')${PLAIN}"
+  echo -e "Version   : ${CYAN}$("${BIN_PATH}" -v 2>/dev/null || echo '3.0.5')${PLAIN}"
   echo -e "Database  : ${GREEN}${db_label}${PLAIN}"
   echo -e "Access URL: ${GREEN}${scheme}://${host}:${port}${base}${PLAIN}"
 }
@@ -873,7 +873,7 @@ action_vpn_services_status() {
 show_menu() {
   clear 2>/dev/null || true
   echo -e "${CYAN}┌──────────────────────────────────────────────┐${PLAIN}"
-  echo -e "${CYAN}│${PLAIN}  ${GREEN}Hunnter-UI Panel Management Script${PLAIN}  ${PURPLE}v2.0.8${PLAIN}  ${CYAN}│${PLAIN}"
+  echo -e "${CYAN}│${PLAIN}  ${GREEN}Hunnter-UI Panel Management Script${PLAIN}  ${PURPLE}v3.0.5${PLAIN}  ${CYAN}│${PLAIN}"
   echo -e "${CYAN}│${PLAIN}  ${GREEN}0.${PLAIN}  Exit Script                             ${CYAN}│${PLAIN}"
   echo -e "${CYAN}├──────────────────────────────────────────────┤${PLAIN}"
   echo -e "${CYAN}│${PLAIN}  ${GREEN}1.${PLAIN}  Install                                 ${CYAN}│${PLAIN}"
