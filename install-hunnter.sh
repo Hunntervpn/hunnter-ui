@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # ==============================================================================
-# Hunnter-UI v2.0.8 - Independent Ubuntu/Debian Multi-Arch All-in-One Installer
+# Hunnter-UI v3.0.5 - Independent Ubuntu/Debian Multi-Arch All-in-One Installer
 # Supports:
 #   1) Zero-arg Public GitHub One-Line Install:
 #      bash <(curl -fsSL https://raw.githubusercontent.com/Hunntervpn/hunnter-ui/main/install-hunnter.sh)
