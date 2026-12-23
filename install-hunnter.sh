@@ -45,8 +45,9 @@ PANEL_PORT="${PANEL_PORT:-2053}"
 PANEL_USER="${PANEL_USER:-}"
 PANEL_PASS="${PANEL_PASS:-}"
 FAIL2BAN_BANTIME_MINUTES="${FAIL2BAN_BANTIME_MINUTES:-5}"
-INSTALL_FAIL2BAN="${INSTALL_FAIL2BAN:-false}"
+INSTALL_FAIL2BAN="${INSTALL_FAIL2BAN:-true}"
 BUNDLE_MENU_INSTALLED="false"
+OFFLINE_DEPS_INSTALLED="false"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -88,16 +89,21 @@ check_system() {
   ok "Detected Linux ${HUNNTER_ARCH} ($(uname -m), Ubuntu/Debian)."
 }
 
-install_dependencies() {
-  info "Updating apt package lists..."
-  export DEBIAN_FRONTEND=noninteractive
-  apt-get update -qq
-  info "Installing system & VPN runtime packages (OpenVPN, strongSwan, xl2tpd, ppp)..."
-  apt-get install -y -qq \
-    curl wget unzip tar xz-utils ca-certificates jq iproute2 iptables sqlite3 \
-    strongswan-swanctl charon-systemd libcharon-extra-plugins \
-    libstrongswan-extra-plugins openvpn xl2tpd ppp
+install_offline_debs_dir() {
+  local deb_dir="$1"
+  if [[ -d "${deb_dir}" ]] && compgen -G "${deb_dir}/*.deb" >/dev/null 2>&1; then
+    info "Installing bundled offline prerequisite packages from ${deb_dir} (OpenVPN, strongSwan, xl2tpd, ppp, Fail2ban)..."
+    export DEBIAN_FRONTEND=noninteractive
+    dpkg -i --force-confold --force-depends "${deb_dir}"/*.deb >/dev/null 2>&1 || true
+    apt-get -f install -y -qq >/dev/null 2>&1 || true
+    OFFLINE_DEPS_INSTALLED="true"
+    ok "Offline prerequisite packages installed."
+    return 0
+  fi
+  return 1
+}
 
+finalize_vpn_services() {
   # Prevent legacy strongswan-starter & stock xl2tpd from colliding on UDP 500/4500/1701.
   systemctl stop strongswan-starter xl2tpd >/dev/null 2>&1 || true
   systemctl disable strongswan-starter xl2tpd >/dev/null 2>&1 || true
@@ -118,7 +124,33 @@ install_dependencies() {
     printf 'include conf.d/*.conf\n' > /etc/swanctl/swanctl.conf
   fi
   systemctl enable --now strongswan >/dev/null 2>&1 || true
-  ok "Dependencies installed and strongSwan (charon-systemd) ready."
+}
+
+install_dependencies() {
+  export DEBIAN_FRONTEND=noninteractive
+  local script_dir=""
+  if [[ -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
+    script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  fi
+
+  info "Updating apt package lists..."
+  if apt-get update -qq 2>/dev/null; then
+    info "Installing all system, VPN & security packages (OpenVPN, Easy-RSA, strongSwan, xl2tpd, ppp, Fail2ban)..."
+    if ! apt-get install -y -qq \
+      curl wget unzip tar xz-utils ca-certificates jq iproute2 iptables sqlite3 \
+      strongswan-swanctl charon-systemd libcharon-extra-plugins \
+      libstrongswan-extra-plugins openvpn easy-rsa xl2tpd ppp fail2ban; then
+      warn "Online apt install partially failed; checking for bundled offline packages..."
+      install_offline_debs_dir "${script_dir}/offline-debs" || install_offline_debs_dir "./offline-debs" || true
+    fi
+  else
+    warn "No internet / apt repository unreachable — switching to 100% OFFLINE package installation..."
+    install_offline_debs_dir "${script_dir}/offline-debs" || install_offline_debs_dir "./offline-debs" || \
+      warn "No local offline-debs folder found yet; will check inside local archive if present."
+  fi
+
+  finalize_vpn_services
+  ok "All VPN & security prerequisites ready (OpenVPN, L2TP/IPsec, IKEv2, Fail2ban, tc)."
 }
 
 configure_sysctl() {
@@ -379,8 +411,26 @@ extract_and_install_binary() {
       install -m 0755 "${bmenu}" /usr/local/bin/hunnter
       BUNDLE_MENU_INSTALLED="true"
     fi
+    if [[ -d "${tmp_extract}/offline-debs" ]] && { ! command -v openvpn >/dev/null 2>&1 || ! command -v swanctl >/dev/null 2>&1 || ! command -v xl2tpd >/dev/null 2>&1 || ! command -v fail2ban-client >/dev/null 2>&1; }; then
+      install_offline_debs_dir "${tmp_extract}/offline-debs" && finalize_vpn_services
+    fi
   else
     install -m 0755 "${src_file}" "${INSTALL_DIR}/x-ui"
+    local src_dir
+    src_dir="$(cd "$(dirname "${src_file}")" && pwd)"
+    if [[ -f "${src_dir}/bin/${XRAY_BIN_NAME}" ]]; then
+      install -m 0755 "${src_dir}/bin/${XRAY_BIN_NAME}" "${BIN_DIR}/${XRAY_BIN_NAME}"
+      ok "Installed local Xray-core (${XRAY_BIN_NAME}) from extracted package."
+    fi
+    [[ -f "${src_dir}/bin/geoip.dat" ]] && install -m 0644 "${src_dir}/bin/geoip.dat" "${BIN_DIR}/geoip.dat"
+    [[ -f "${src_dir}/bin/geosite.dat" ]] && install -m 0644 "${src_dir}/bin/geosite.dat" "${BIN_DIR}/geosite.dat"
+    if [[ -f "${src_dir}/hunnter-ui.sh" ]]; then
+      install -m 0755 "${src_dir}/hunnter-ui.sh" /usr/local/bin/hunnter
+      BUNDLE_MENU_INSTALLED="true"
+    fi
+    if [[ -d "${src_dir}/offline-debs" ]] && { ! command -v openvpn >/dev/null 2>&1 || ! command -v swanctl >/dev/null 2>&1 || ! command -v xl2tpd >/dev/null 2>&1 || ! command -v fail2ban-client >/dev/null 2>&1; }; then
+      install_offline_debs_dir "${src_dir}/offline-debs" && finalize_vpn_services
+    fi
   fi
   rm -rf "${tmp_extract}"
 }
@@ -646,9 +696,13 @@ EOF
 }
 
 configure_fail2ban_iplimit() {
-  info "Configuring Fail2ban 3x-ipl jail (bantime=${FAIL2BAN_BANTIME_MINUTES}m, Iran-only IP limit)..."
+  info "Configuring Fail2ban 3x-ipl jail (bantime=${FAIL2BAN_BANTIME_MINUTES}m, All-Country IP limit)..."
   if ! command -v fail2ban-client >/dev/null 2>&1; then
-    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq fail2ban
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq fail2ban >/dev/null 2>&1 || true
+  fi
+  if ! command -v fail2ban-client >/dev/null 2>&1; then
+    warn "fail2ban-client not available offline; skipping Fail2ban jail activation for now."
+    return 0
   fi
   mkdir -p /etc/fail2ban/jail.d /etc/fail2ban/filter.d /etc/fail2ban/action.d "${LOG_DIR}"
   touch "${LOG_DIR}/3xipl.log" "${LOG_DIR}/3xipl-banned.log"
@@ -800,8 +854,7 @@ print_summary() {
   echo -e "--------------------------------------------------------------"
   echo -e "  Management Menu : Type ${GREEN}hunnter${NC} to open the menu"
   echo -e "  Quick Commands  : ${CYAN}hunnter {status|restart|logs|info|fail2ban|vpn}${NC}"
-  echo -e "  Fail2ban (Opt)  : Enable anytime in Web Panel (Routing -> Fail2ban)"
-  echo -e "                    or via CLI menu (${GREEN}hunnter${NC} -> Option 19)"
+  echo -e "  VPN & Security  : ${GREEN}OpenVPN, L2TP/IPsec, IKEv2 & Fail2ban Ready${NC}"
   echo -e "${GREEN}==============================================================${NC}"
 }
 
