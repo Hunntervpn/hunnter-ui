@@ -1,11 +1,11 @@
 <div align="center">
 
-# Hunnter-UI `v3.0.6`
+# Hunnter-UI `v3.0.7`
 
 **All-in-One Multi-Protocol VPN Control Panel — Online & 100% Offline Ready**  
 **پنل جامع مدیریت چندپروتکلی VPN — نصب کامل آنلاین و آفلاین با تمام پیش‌نیازها در یک پکیج**
 
-[![Release](https://img.shields.io/badge/Release-v3.0.6-22d3ee?style=for-the-badge&logo=github)](https://github.com/Hunntervpn/hunnter-ui/releases/tag/v3.0.6)
+[![Release](https://img.shields.io/badge/Release-v3.0.7-22d3ee?style=for-the-badge&logo=github)](https://github.com/Hunntervpn/hunnter-ui/releases/tag/v3.0.7)
 [![Xray-core](https://img.shields.io/badge/Xray--core-v26.11.9-a855f7?style=for-the-badge)](https://github.com/XTLS/Xray-core)
 [![Telegram](https://img.shields.io/badge/Telegram-@hunnter__vpn-26A5E4?style=for-the-badge&logo=telegram)](https://t.me/hunnter_vpn)
 
@@ -27,7 +27,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/Hunntervpn/hunnter-ui/main/i
 
 Every `hunnter-ui-linux-amd64.tar.gz` release archive bundles the **Panel binary + Xray-core + GeoIP/GeoSite + `install-hunnter.sh` + `hunnter-ui.sh` + `offline-debs/` (all OpenVPN, strongSwan/L2TP/IKEv2, xl2tpd, ppp, Easy-RSA & Fail2ban `.deb` packages)**:
 
-1. Download **`hunnter-ui-linux-amd64.tar.gz`** from [Releases (`v3.0.6`)](https://github.com/Hunntervpn/hunnter-ui/releases/tag/v3.0.6).
+1. Download **`hunnter-ui-linux-amd64.tar.gz`** from [Releases (`v3.0.6`)](https://github.com/Hunntervpn/hunnter-ui/releases/tag/v3.0.7).
 2. Upload it to your server via SFTP (e.g. into `/root/`).
 3. Extract and run the bundled installer:
 
@@ -55,7 +55,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/Hunntervpn/hunnter-ui/main/i
 
 فایل `hunnter-ui-linux-amd64.tar.gz` در صفحه ریلیز شامل **باینری پنل + هسته Xray + فایل‌های GeoIP/GeoSite + اسکریپت `install-hunnter.sh` + منوی `hunnter` + پوشه `offline-debs/` (تمام پکیج‌های اصلی و بدون دستکاری OpenVPN، strongSwan، xl2tpd، ppp، Easy-RSA و Fail2ban)** است:
 
-1. فایل **`hunnter-ui-linux-amd64.tar.gz`** را از صفحه [Releases (`v3.0.6`)](https://github.com/Hunntervpn/hunnter-ui/releases/tag/v3.0.6) دانلود کنید.
+1. فایل **`hunnter-ui-linux-amd64.tar.gz`** را از صفحه [Releases (`v3.0.6`)](https://github.com/Hunntervpn/hunnter-ui/releases/tag/v3.0.7) دانلود کنید.
 2. فایل را با **SFTP** به سرور (مثلاً پوشه `/root/`) منتقل کنید.
 3. دستورات زیر را در ترمینال سرور اجرا کنید:
 
